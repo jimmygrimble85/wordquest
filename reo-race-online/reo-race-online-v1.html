@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reo Race Online</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg-dark: #150606;
+    --bg-mid: #2b0a0a;
+    --accent: #e11d33;
+    --accent2: #111111;
+    --good: #2ecc71;
+    --text: #f5f0e8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; background:var(--bg-dark); color:var(--text); font-family:'Segoe UI',Verdana,sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; height:100%; width:100%; padding-top:32px; padding-bottom:48px; overflow-y:auto; box-sizing:border-box; }
+  .screen { width:min(900px,96vw); display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .hidden { display:none !important; }
+  h1 { font-size:2.1em; margin:0; color:var(--accent); text-shadow:2px 2px 0 var(--accent2); }
+  p.sub { margin:0; opacity:0.85; text-align:center; max-width:600px; }
+  .card { background:var(--bg-mid); border-radius:12px; padding:20px; width:100%; box-shadow:0 8px 24px rgba(0,0,0,0.5); border:1px solid #4a1414; }
+  button { font-size:1em; padding:10px 16px; border-radius:8px; border:none; font-family:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); color:white; font-weight:bold; width:100%; font-size:1.1em; padding:14px; }
+  button.primary:hover { background:#ff2d44; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid #6a2a2a; }
+  button.choice-btn.selected, button.option-btn.active-choice { background:var(--accent); color:white; border-color:var(--accent); font-weight:bold; }
+  button:disabled { opacity:0.4; cursor:not-allowed; }
+  label { font-size:0.9em; opacity:0.9; }
+  select { width:100%; padding:10px; background:var(--bg-dark); color:var(--text); border:1px solid #4a1414; border-radius:8px; }
+  #hud { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; width:100%; padding:8px 4px; font-size:0.95em; }
+  #hud span { background:var(--bg-mid); padding:6px 12px; border-radius:8px; border:1px solid #4a1414; }
+  #clueBar { width:100%; text-align:center; font-size:1.3em; padding:12px; background:var(--bg-mid); border-radius:8px; min-height:1.4em; border:1px solid #4a1414; }
+  #clueBar b { color:var(--accent); }
+  #raceCanvas { display:block; border-radius:12px; max-width:100%; height:auto; }
+  input.mpInput { width:100%; padding:12px; font-size:1.15em; text-align:center; background:var(--bg-dark); color:var(--text); border:1px solid #6a2a2a; border-radius:8px; margin:6px 0 10px; }
+  .playerRow { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; background:var(--bg-dark); border:1px solid #4a1414; margin-top:6px; }
+  .playerDot { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+  .playerName { flex:1; font-weight:bold; }
+  .playerTag { font-size:0.8em; opacity:0.75; }
+  .standRow { display:flex; gap:10px; padding:6px 10px; border-radius:8px; background:var(--bg-dark); margin-top:6px; align-items:center; }
+  .optionsGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+  .option-btn { background:var(--bg-mid); color:var(--text); border:1px solid #6a2a2a; padding:14px; font-size:1.05em; border-radius:10px; }
+  .option-btn:hover { border-color:var(--accent); }
+  .modeGroup { display:flex; gap:8px; flex-wrap:wrap; }
+  .modeGroup button { flex:1; min-width:100px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="muteBtn" style="position:fixed; top:12px; right:12px; z-index:1000; background:var(--bg-mid); color:var(--text); border-radius:8px; padding:6px 12px; font-size:0.95em; cursor:pointer; border:1px solid #4a1414;">🔊</div>
+<div id="kowhaiwhaiTop" style="position:fixed; top:0; left:0; width:100%; height:28px; background:#0d0d0d; display:flex; align-items:center; justify-content:center; overflow:hidden; z-index:500;"></div>
+<div id="kowhaiwhaiBottom" style="position:fixed; bottom:0; left:0; width:100%; height:28px; background:#0d0d0d; display:flex; align-items:center; justify-content:center; overflow:hidden; z-index:500;"></div>
+<div id="versionLabel" style="position:fixed; bottom:10px; left:10px; z-index:1000; background:rgba(43,10,10,0.85); border:1px solid #4a1414; color:#d99; border-radius:6px; padding:4px 10px; font-size:0.75em;">Online Alpha v1.0</div>
+
+<!-- START SCREEN -->
+<div class="screen" id="startScreen">
+  <h1>🛶 Reo Race</h1>
+  <p class="sub">Answer correctly to paddle your waka forward. Race the rival waka to the finish!</p>
+
+  <div class="card">
+    <label style="display:block; margin-bottom:8px;">Input Method</label>
+    <div class="modeGroup">
+      <button class="secondary choice-btn selected" id="modeSprintBtn" data-mode="sprint">⚡ Kupu Sprint</button>
+      <button class="secondary choice-btn" id="modeTyperBtn" data-mode="typer">⌨️ Reo Typer</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label style="display:block; margin-bottom:8px;">Content</label>
+    <div class="modeGroup" style="margin-bottom:10px;">
+      <button class="secondary choice-btn selected" id="contentFullBtn" data-content="full">🌊 Full Race (all kupu)</button>
+      <button class="secondary choice-btn" id="contentPracticeBtn" data-content="practice">🎯 Practice a Section</button>
+    </div>
+    <select id="sectionSelect" class="hidden" style="margin-top:6px;"></select>
+  </div>
+
+  <div class="card">
+    <label style="display:block; margin-bottom:8px;">Stakes</label>
+    <div class="modeGroup">
+      <button class="secondary choice-btn selected" id="stakesNormalBtn" data-stakes="normal">🙂 Normal</button>
+      <button class="secondary choice-btn" id="stakesExtremeBtn" data-stakes="extreme">🔥 Extreme</button>
+      <button class="secondary choice-btn" id="stakesInfiniteBtn" data-stakes="infinite">♾️ Infinite Practice</button>
+    </div>
+  </div>
+
+  <button class="primary" id="startRaceBtn">🛶 Start Race (solo vs rival)</button>
+  <button class="primary" id="openOnlineBtn" style="background:#1d4ed8;">👥 Race Friends Online</button>
+</div>
+
+<!-- ONLINE MENU -->
+<div class="screen hidden" id="mpMenuScreen">
+  <h1>👥 Race Friends</h1>
+  <p class="sub">Race up to 4 players on different devices. One person creates a room; everyone else joins using the 4-letter code.</p>
+  <div class="card">
+    <label for="mpName">Your name (shown on your waka)</label>
+    <input class="mpInput" id="mpName" maxlength="12" autocomplete="off" placeholder="Your name">
+  </div>
+  <div class="card">
+    <button class="primary" id="mpCreateBtn">➕ Create a Room</button>
+  </div>
+  <div class="card">
+    <label for="mpCodeInput">Join a room</label>
+    <input class="mpInput" id="mpCodeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4-LETTER CODE" style="text-transform:uppercase; letter-spacing:0.2em;">
+    <button class="primary" id="mpJoinBtn">Join Room</button>
+  </div>
+  <div id="mpStatus" class="sub" style="min-height:1.4em; color:#ffb4b4;"></div>
+  <button class="secondary" id="mpMenuBackBtn">← Back</button>
+</div>
+
+<!-- LOBBY -->
+<div class="screen hidden" id="lobbyScreen">
+  <h1>🛶 Waiting Room</h1>
+  <div class="card" style="text-align:center;">
+    <div class="sub">Room code</div>
+    <div id="lobbyCode" style="font-size:3em; letter-spacing:0.2em; font-weight:bold; color:var(--accent);">----</div>
+    <div class="sub">Friends choose “Race Friends Online” → “Join Room” and type this code.</div>
+  </div>
+  <div class="card">
+    <label>Players (up to 4)</label>
+    <div id="lobbyPlayers"></div>
+  </div>
+  <div class="card">
+    <label style="display:block; margin-bottom:8px;">Your input method</label>
+    <div class="modeGroup">
+      <button class="secondary choice-btn selected" id="lobbySprintBtn">⚡ Kupu Sprint</button>
+      <button class="secondary choice-btn" id="lobbyTyperBtn">⌨️ Reo Typer</button>
+    </div>
+  </div>
+  <div class="card" id="lobbyHostSettings">
+    <label style="display:block; margin-bottom:8px;">Race content (host chooses)</label>
+    <div class="modeGroup" style="margin-bottom:10px;">
+      <button class="secondary choice-btn selected" id="lobbyFullBtn">🌊 Full Race (all kupu)</button>
+      <button class="secondary choice-btn" id="lobbyPracticeBtn">🎯 One Section</button>
+    </div>
+    <select id="lobbySectionSelect" class="hidden"></select>
+  </div>
+  <div class="card hidden" id="lobbySettingsView" style="text-align:center;">
+    <div class="sub" id="lobbySettingsSummary"></div>
+  </div>
+  <div id="lobbyNote" class="sub" style="min-height:1.2em; color:#ffd9a0;"></div>
+  <button class="primary" id="lobbyStartBtn">🛶 Start Race</button>
+  <div class="sub hidden" id="lobbyWaitMsg">Waiting for the host to start the race…</div>
+  <button class="secondary" id="lobbyLeaveBtn">Leave Room</button>
+</div>
+
+<!-- RACE SCREEN -->
+<div class="screen hidden" id="raceScreen">
+  <div id="hud">
+    <span id="progressDisplay">0 / 12</span>
+    <span id="streakDisplay">Streak: 0</span>
+    <span id="sectionDisplay">Full Race</span>
+  </div>
+  <div id="clueBar">...</div>
+  <div id="revealBar" style="width:100%; text-align:center; font-size:1.05em; min-height:1.3em; color:#f5f0e8;"></div>
+  <canvas id="raceCanvas" width="860" height="260"></canvas>
+  <div class="optionsGrid" id="optionsGrid"></div>
+
+  <div class="hidden" id="typerArea" style="width:100%; display:flex; flex-direction:column; gap:8px; align-items:center;">
+    <div id="macronRow" style="display:flex; gap:6px;"></div>
+    <input type="text" id="typerInput" autocomplete="off" autocapitalize="off" spellcheck="false"
+           style="width:100%; padding:14px; font-size:1.2em; text-align:center; background:var(--bg-mid); color:var(--text); border:1px solid #6a2a2a; border-radius:8px;"
+           placeholder="Type your answer...">
+    <button class="primary" id="typerSubmitBtn" style="width:100%;">Submit</button>
+  </div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div class="screen hidden" id="resultsScreen">
+  <h1 id="resultsTitle">🏁 Race Complete!</h1>
+  <div class="card" style="text-align:center;">
+    <div class="sub" id="resultsMessage" style="margin-bottom:10px;"></div>
+    <div style="font-size:2em; font-weight:bold; color:var(--accent);" id="resultsAccuracy">0%</div>
+    <div class="sub">accuracy</div>
+    <div id="resultsStandings" style="margin-top:14px; text-align:left;"></div>
+  </div>
+  <button class="primary" id="backToMenuBtn">Back to Menu</button>
+  <button class="primary hidden" id="backToLobbyBtn">🔁 Back to Waiting Room</button>
+  <button class="secondary hidden" id="leaveRoomBtn">Leave Room</button>
+</div>
+
+</div>
+
+<script>
+/* =========================================================
+   CONTENT — Te Reoathon word list, tohutō (macrons) only.
+   direction: 'en-mi' (show English, answer Māori) or
+              'mi-en' (show Māori, answer English)
+   ========================================================= */
+const SECTIONS = [
+  { name: "Values and School Kupu", direction: 'en-mi', items: [
+    { q: "Respect", a: "Whakarangatira" },
+    { q: "Excellence", a: "Kairangi" },
+    { q: "Resilience", a: "Manawaroa" },
+    { q: "Empathy", a: "Ngākau Aroha" },
+    { q: "principal", a: "Tumuaki" },
+    { q: "teachers", a: "Kaiako" },
+    { q: "learners", a: "Ākonga" },
+    { q: "students", a: "Tauira" },
+    { q: "school", a: "Kura" },
+    { q: "classroom", a: "Akomanga" },
+    { q: "assembly", a: "Hui ā Kura" },
+    { q: "teach", a: "Whakaako" },
+    { q: "learn", a: "Ako" },
+    { q: "work", a: "Mahi" }
+  ]},
+  { name: "School Kupu", direction: 'en-mi', items: [
+    { q: "Reading", a: "Pānui" },
+    { q: "Writing", a: "Tuhituhi" },
+    { q: "Mathematics", a: "Pāngarau" },
+    { q: "Science", a: "Pūtaiao" },
+    { q: "Sport", a: "Hākinakina" },
+    { q: "Music", a: "Puoro" },
+    { q: "Art", a: "Mahi Toi" },
+    { q: "Cooking", a: "Tunu Kai" },
+    { q: "Technology", a: "Hangarau" },
+    { q: "History", a: "Hītori" }
+  ]},
+  { name: "Questions", direction: 'en-mi', items: [
+    { q: "Who?", a: "Ko Wai?" },
+    { q: "What?", a: "He Aha?" },
+    { q: "Where?", a: "Kei Hea?" },
+    { q: "When (future)?", a: "Āhea?" },
+    { q: "When (past)?", a: "Inahea?" },
+    { q: "Why?", a: "He Aha Ai?" },
+    { q: "How?", a: "Pēhea?" }
+  ]},
+  { name: "Nouns", direction: 'en-mi', items: [
+    { q: "block / period", a: "Wā" },
+    { q: "table / desk", a: "Tēpu" },
+    { q: "chair", a: "Tūru" },
+    { q: "door", a: "Kūaha" },
+    { q: "window", a: "Matapihi" },
+    { q: "computer", a: "Rorohiko" },
+    { q: "pen", a: "Pene" },
+    { q: "clock", a: "Karaka" },
+    { q: "cellphone", a: "Waea Pūkoro" },
+    { q: "whiteboard", a: "Papamā" },
+    { q: "book", a: "Pukapuka" },
+    { q: "hat", a: "Pōtae" },
+    { q: "Morning", a: "Ata" },
+    { q: "Tomorrow", a: "Āpōpō" },
+    { q: "Weather", a: "Huarere" },
+    { q: "Afternoon", a: "Ahiahi" },
+    { q: "Yesterday", a: "Inanahi" },
+    { q: "Bus", a: "Pahi" }
+  ]},
+  { name: "Locations Kupu", direction: 'en-mi', items: [
+    { q: "here (this place)", a: "Konei" },
+    { q: "there (that place)", a: "Konā" },
+    { q: "this", a: "Tēnei" },
+    { q: "that", a: "Tēnā" },
+    { q: "that (over there)", a: "Tērā" },
+    { q: "top / on top of", a: "Runga" },
+    { q: "bottom / under", a: "Raro" },
+    { q: "outside", a: "Waho" },
+    { q: "inside", a: "Roto" }
+  ]},
+  { name: "Adjectives", direction: 'en-mi', items: [
+    { q: "easy", a: "Ngāwari" },
+    { q: "difficult", a: "Uaua" },
+    { q: "right (correct)", a: "Tika" },
+    { q: "wrong", a: "Hē" },
+    { q: "Big", a: "Nui" },
+    { q: "Small", a: "Iti" },
+    { q: "happy", a: "Harikoa" },
+    { q: "sad", a: "Pōuri" },
+    { q: "angry", a: "Riri" },
+    { q: "tired", a: "Ngenge" },
+    { q: "hungry", a: "Hiakai" },
+    { q: "thirsty", a: "Hiainu" },
+    { q: "tidy", a: "Whakapai" },
+    { q: "noisy", a: "Haunene" }
+  ]},
+  { name: "Verbs", direction: 'en-mi', items: [
+    { q: "smile", a: "Menemene" },
+    { q: "laugh", a: "Kata" },
+    { q: "argue", a: "Taupatupatu" },
+    { q: "cry", a: "Tangi" },
+    { q: "speak / talk", a: "Kōrero" },
+    { q: "walk", a: "Hīkoi" },
+    { q: "run", a: "Oma" },
+    { q: "jump", a: "Peke" }
+  ]},
+  { name: "Phrases", direction: 'mi-en', items: [
+    { q: "Kia tūrituri", a: "Be quiet" },
+    { q: "Hoki mai", a: "Come back" },
+    { q: "Rārangi", a: "Line up" },
+    { q: "Kuhu mai", a: "Come in" },
+    { q: "Ruapapa mai", a: "Repeat after me" },
+    { q: "Ringa ki runga", a: "Hands up" },
+    { q: "Tītiro mai", a: "Look at me" },
+    { q: "Whakarongo mai", a: "Listen to me" },
+    { q: "Me haere au ki te wharepaku", a: "I need to go to the toilet" },
+    { q: "Kei te mārama?", a: "Do you understand?" },
+    { q: "He pātai?", a: "Any questions?" },
+    { q: "Wā whakapaingia", a: "Time to tidy up" }
+  ]},
+  { name: "Family", direction: 'en-mi', items: [
+    { q: "Family", a: "Whānau" },
+    { q: "Mum", a: "Māmā" },
+    { q: "Dad", a: "Pāpā" },
+    { q: "Brother", a: "Parata" },
+    { q: "Sister", a: "Hēhita" },
+    { q: "Grandmother", a: "Kuia" },
+    { q: "Grandfather", a: "Koroua" },
+    { q: "Friend", a: "Hoa" }
+  ]}
+];
+
+/* =========================================================
+   AUDIO (same lightweight synthesis approach as our other games)
+   ========================================================= */
+let audioCtx = null, masterGain = null, muted = false;
+function initAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = muted ? 0 : 1;
+  masterGain.connect(audioCtx.destination);
+}
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+  if (masterGain) masterGain.gain.value = muted ? 0 : 1;
+}
+document.getElementById('muteBtn').addEventListener('click', () => { toggleMute(); initAudio(); });
+
+function playTone(freq, duration, type, gainPeak, startOffset, freqEnd) {
+  if (!audioCtx || muted) return;
+  const t0 = audioCtx.currentTime + (startOffset || 0);
+  const osc = audioCtx.createOscillator();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  if (freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), t0 + duration);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t0); osc.stop(t0 + duration + 0.02);
+}
+function playSound(type) {
+  initAudio();
+  if (!audioCtx || muted) return;
+  if (type === 'correct') { playTone(523.25, 0.12, 'triangle', 0.18, 0); playTone(659.25, 0.14, 'triangle', 0.16, 0.06); }
+  else if (type === 'wrong') { playTone(180, 0.2, 'sawtooth', 0.15, 0, 90); }
+  else if (type === 'win') { [523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,0.2,'triangle',0.18,i*0.08)); }
+  else if (type === 'lose') { [392,349.23,293.66,220].forEach((f,i)=>playTone(f,0.3,'triangle',0.14,i*0.22)); }
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let mp = null; // online multiplayer session (null when playing solo)
+let state = {
+  inputMode: 'sprint',
+  contentMode: 'full',
+  sectionIndex: 0,
+  stakes: 'normal',
+  playerProgress: 0,
+  rivalProgress: 0,
+  raceLength: 12,
+  streak: 0,
+  attempts: 0,
+  correctCount: 0,
+  currentItem: null,
+  running: false,
+  raceStartTime: 0,
+  usedIndices: []
+};
+
+const canvas = document.getElementById('raceCanvas');
+const ctx = canvas.getContext('2d');
+
+function populateSectionSelect() {
+  const sel = document.getElementById('sectionSelect');
+  sel.innerHTML = '';
+  SECTIONS.forEach((s, i) => {
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+}
+populateSectionSelect();
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+function showScreen(id) {
+  ['startScreen','raceScreen','resultsScreen','mpMenuScreen','lobbyScreen'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+  const showBorder = (id === 'startScreen' || id === 'mpMenuScreen' || id === 'lobbyScreen');
+  document.getElementById('kowhaiwhaiTop').classList.toggle('hidden', !showBorder);
+  document.getElementById('kowhaiwhaiBottom').classList.toggle('hidden', !showBorder);
+}
+
+/* =========================================================
+   KOWHAIWHAI BORDER (landing page) — crisp SVG koru icons,
+   generic pattern in the traditional red/black/white, not a
+   reproduction of any specific named or iwi-attributed design.
+   ========================================================= */
+function buildKowhaiwhaiRow(containerId, count) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < count; i++) {
+    const isRed = i % 2 === 1;
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', '30'); svg.setAttribute('height', '26'); svg.setAttribute('viewBox', '0 0 30 26');
+    svg.style.flexShrink = '0';
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', i % 2 === 0
+      ? 'M4,20 Q12,4 20,11 A6.5,6.5 0 1,1 15,20'
+      : 'M26,20 Q18,4 10,11 A6.5,6.5 0 1,0 15,20');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', isRed ? '#c1272d' : '#f5f0e8');
+    path.setAttribute('stroke-width', '2.3');
+    path.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(path);
+    container.appendChild(svg);
+  }
+}
+buildKowhaiwhaiRow('kowhaiwhaiTop', 40);
+buildKowhaiwhaiRow('kowhaiwhaiBottom', 40);
+
+/* =========================================================
+   START SCREEN CONTROLS
+   ========================================================= */
+function setChoice(groupBtnIds, activeId, stateKey, stateVal) {
+  groupBtnIds.forEach(id => document.getElementById(id).classList.remove('selected'));
+  document.getElementById(activeId).classList.add('selected');
+  state[stateKey] = stateVal;
+}
+
+document.getElementById('modeSprintBtn').addEventListener('click', () => setChoice(['modeSprintBtn','modeTyperBtn'], 'modeSprintBtn', 'inputMode', 'sprint'));
+document.getElementById('modeTyperBtn').addEventListener('click', () => setChoice(['modeSprintBtn','modeTyperBtn'], 'modeTyperBtn', 'inputMode', 'typer'));
+
+document.getElementById('contentFullBtn').addEventListener('click', () => {
+  setChoice(['contentFullBtn','contentPracticeBtn'], 'contentFullBtn', 'contentMode', 'full');
+  document.getElementById('sectionSelect').classList.add('hidden');
+});
+document.getElementById('contentPracticeBtn').addEventListener('click', () => {
+  setChoice(['contentFullBtn','contentPracticeBtn'], 'contentPracticeBtn', 'contentMode', 'practice');
+  document.getElementById('sectionSelect').classList.remove('hidden');
+});
+document.getElementById('sectionSelect').addEventListener('change', (e) => { state.sectionIndex = parseInt(e.target.value, 10); });
+
+document.getElementById('stakesNormalBtn').addEventListener('click', () => setChoice(['stakesNormalBtn','stakesExtremeBtn','stakesInfiniteBtn'], 'stakesNormalBtn', 'stakes', 'normal'));
+document.getElementById('stakesExtremeBtn').addEventListener('click', () => setChoice(['stakesNormalBtn','stakesExtremeBtn','stakesInfiniteBtn'], 'stakesExtremeBtn', 'stakes', 'extreme'));
+document.getElementById('stakesInfiniteBtn').addEventListener('click', () => setChoice(['stakesNormalBtn','stakesExtremeBtn','stakesInfiniteBtn'], 'stakesInfiniteBtn', 'stakes', 'infinite'));
+
+document.getElementById('startRaceBtn').addEventListener('click', () => {
+  initAudio();
+  startRace();
+});
+document.getElementById('backToMenuBtn').addEventListener('click', () => showScreen('startScreen'));
+
+/* =========================================================
+   RACE SETUP
+   ========================================================= */
+function getActivePool() {
+  if (state.contentMode === 'practice') {
+    const s = SECTIONS[state.sectionIndex];
+    return s.items.map(it => ({...it, direction: s.direction, section: s.name}));
+  }
+  // Full race: pool every item from every section, tagging each with its own direction + section
+  return SECTIONS.flatMap(s => s.items.map(it => ({...it, direction: s.direction, section: s.name})));
+}
+
+function startRace() {
+  canvas.height = 260;
+  state.playerProgress = 0;
+  state.rivalProgress = 0;
+  state.streak = 0;
+  state.attempts = 0;
+  state.correctCount = 0;
+  state.usedIndices = [];
+  state.running = true;
+  state.raceStartTime = performance.now();
+  document.getElementById('sectionDisplay').textContent = state.contentMode === 'practice' ? SECTIONS[state.sectionIndex].name : 'Full Race';
+  updateHud();
+  showScreen('raceScreen');
+  nextQuestion();
+  requestAnimationFrame(raceLoop);
+}
+
+/* =========================================================
+   QUESTION GENERATION
+   ========================================================= */
+const MACRON_TO_PLAIN = { 'ā':'a','ē':'e','ī':'i','ō':'o','ū':'u', 'Ā':'A','Ē':'E','Ī':'I','Ō':'O','Ū':'U' };
+const PLAIN_TO_MACRON = { 'a':'ā','e':'ē','i':'ī','o':'ō','u':'ū', 'A':'Ā','E':'Ē','I':'Ī','O':'Ō','U':'Ū' };
+
+// Builds a deliberate near-miss distractor: the correct word but with a
+// tohutō removed, added somewhere it shouldn't be, or shifted to a
+// different vowel — directly testing macron placement, not just whether
+// the student recognises the word at all.
+function generateMacronDistractor(word) {
+  const chars = word.split('');
+  const macronPositions = [];
+  const plainVowelPositions = [];
+  chars.forEach((c, i) => {
+    if (MACRON_TO_PLAIN[c]) macronPositions.push(i);
+    else if (PLAIN_TO_MACRON[c]) plainVowelPositions.push(i);
+  });
+
+  const strategies = [];
+  if (macronPositions.length > 0) strategies.push('remove');
+  if (plainVowelPositions.length > 0) strategies.push('add');
+  if (macronPositions.length > 0 && plainVowelPositions.length > 0) strategies.push('shift');
+  if (strategies.length === 0) return null;
+
+  const strategy = strategies[Math.floor(Math.random() * strategies.length)];
+  if (strategy === 'remove') {
+    const pos = macronPositions[Math.floor(Math.random() * macronPositions.length)];
+    chars[pos] = MACRON_TO_PLAIN[chars[pos]];
+  } else if (strategy === 'add') {
+    const pos = plainVowelPositions[Math.floor(Math.random() * plainVowelPositions.length)];
+    chars[pos] = PLAIN_TO_MACRON[chars[pos]];
+  } else {
+    const removePos = macronPositions[Math.floor(Math.random() * macronPositions.length)];
+    const addPos = plainVowelPositions[Math.floor(Math.random() * plainVowelPositions.length)];
+    chars[removePos] = MACRON_TO_PLAIN[chars[removePos]];
+    chars[addPos] = PLAIN_TO_MACRON[chars[addPos]];
+  }
+  const result = chars.join('');
+  return result === word ? null : result;
+}
+
+function nextQuestion() {
+  const pool = getActivePool();
+  let idx;
+  if (mp && mp.race) {
+    // Online race: every player gets the same questions in the same order
+    const order = mp.race.order;
+    idx = order[mp.race.qn % order.length];
+    mp.race.qn++;
+  } else {
+    let available = pool.map((item, idx) => idx).filter(idx => !state.usedIndices.includes(idx));
+    if (available.length === 0) { state.usedIndices = []; available = pool.map((item, idx) => idx); }
+    idx = available[Math.floor(Math.random() * available.length)];
+    state.usedIndices.push(idx);
+  }
+  const item = pool[idx];
+  state.currentItem = item;
+
+  const promptLabel = item.direction === 'en-mi' ? 'What is this in Te Reo Māori?' : 'What does this mean in English?';
+  document.getElementById('clueBar').innerHTML = `${promptLabel}<br><b>"${item.q}"</b>`;
+  document.getElementById('revealBar').textContent = '';
+
+  // Distractors come from the SAME section only, so they can't be
+  // eliminated just by being obviously unrelated to the category.
+  const sameSectionOthers = pool.filter(i => i.section === item.section && i.a !== item.a);
+  const shuffledOthers = [...sameSectionOthers].sort(() => Math.random() - 0.5);
+
+  const distractors = [];
+  // For English→Māori questions, try to include one deliberate
+  // tohutō-based near-miss among the wrong options.
+  if (item.direction === 'en-mi') {
+    const macronVariant = generateMacronDistractor(item.a);
+    if (macronVariant && !pool.some(i => i.a === macronVariant)) {
+      distractors.push({ a: macronVariant });
+    }
+  }
+  while (distractors.length < 3 && shuffledOthers.length > 0) {
+    distractors.push(shuffledOthers.shift());
+  }
+
+  const options = [item, ...distractors].sort(() => Math.random() - 0.5);
+
+  if (state.inputMode === 'typer') {
+    document.getElementById('optionsGrid').classList.add('hidden');
+    document.getElementById('typerArea').classList.remove('hidden');
+    const input = document.getElementById('typerInput');
+    input.value = '';
+    input.disabled = false;
+    input.style.borderColor = '#6a2a2a';
+    document.getElementById('typerSubmitBtn').disabled = false;
+    setTimeout(() => input.focus(), 50);
+    buildMacronRow(item.direction === 'en-mi');
+    return;
+  }
+
+  document.getElementById('optionsGrid').classList.remove('hidden');
+  document.getElementById('typerArea').classList.add('hidden');
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.a;
+    btn.addEventListener('click', () => handleAnswer(opt.a === item.a, btn));
+    grid.appendChild(btn);
+  });
+}
+
+/* =========================================================
+   REO TYPER — text input with a macron helper row, since
+   standard keyboards don't have ā/ē/ī/ō/ū
+   ========================================================= */
+function buildMacronRow(showMacrons) {
+  const row = document.getElementById('macronRow');
+  row.innerHTML = '';
+  row.classList.toggle('hidden', !showMacrons);
+  if (!showMacrons) return; // English answers (Section 8) don't need macron keys
+  ['ā','ē','ī','ō','ū'].forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'secondary';
+    btn.type = 'button';
+    btn.textContent = ch;
+    btn.style.fontSize = '1.15em';
+    btn.style.padding = '8px 14px';
+    btn.addEventListener('click', () => insertAtCursor(ch));
+    row.appendChild(btn);
+  });
+}
+
+function insertAtCursor(text) {
+  const input = document.getElementById('typerInput');
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  input.value = input.value.slice(0, start) + text + input.value.slice(end);
+  input.focus();
+  input.setSelectionRange(start + text.length, start + text.length);
+}
+
+// Lenient normalization for comparison: trims whitespace, collapses
+// multiple spaces, drops trailing punctuation, case-insensitive — but
+// never touches macrons themselves, since exact tohutō placement is
+// the whole point of this mode.
+function normalizeAnswer(str) {
+  return str.trim().toLowerCase().replace(/[?!.]+$/g, '').replace(/\s+/g, ' ');
+}
+
+function submitTypedAnswer() {
+  const input = document.getElementById('typerInput');
+  if (input.disabled) return;
+  input.disabled = true;
+  document.getElementById('typerSubmitBtn').disabled = true;
+  const correct = normalizeAnswer(input.value) === normalizeAnswer(state.currentItem.a);
+  handleAnswer(correct, null);
+}
+
+document.getElementById('typerSubmitBtn').addEventListener('click', submitTypedAnswer);
+document.getElementById('typerInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitTypedAnswer();
+});
+
+function handleAnswer(correct, btnEl) {
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  state.attempts++;
+  const typerInput = document.getElementById('typerInput');
+  const revealBar = document.getElementById('revealBar');
+  if (correct) {
+    state.correctCount++;
+    state.streak++;
+    state.playerProgress++;
+    playSound('correct');
+    if (btnEl) btnEl.style.background = 'var(--good)';
+    else typerInput.style.borderColor = 'var(--good)';
+    revealBar.textContent = '';
+  } else {
+    state.streak = 0;
+    playSound('wrong');
+    if (btnEl) btnEl.style.background = '#c0392b';
+    else typerInput.style.borderColor = '#c0392b';
+    revealBar.innerHTML = `Correct answer: <b style="color:var(--accent);">${state.currentItem.a}</b>`;
+  }
+  updateHud();
+
+  if (mp && mp.race) {
+    mpReportProgress();
+    if (state.playerProgress >= state.raceLength) return; // wait for the result from the room
+    setTimeout(() => { if (state.running && mp && mp.race && !mp.race.over) nextQuestion(); }, correct ? 550 : 1800);
+    return;
+  }
+
+  if (state.stakes !== 'infinite' && state.playerProgress >= state.raceLength) {
+    setTimeout(() => endRace(true), correct ? 500 : 1800);
+    return;
+  }
+  setTimeout(() => { if (state.running) nextQuestion(); }, correct ? 550 : 1800);
+}
+
+function updateHud() {
+  document.getElementById('progressDisplay').textContent = (state.stakes === 'infinite' && !(mp && mp.race))
+    ? `Correct: ${state.correctCount}`
+    : `${state.playerProgress} / ${state.raceLength}`;
+  document.getElementById('streakDisplay').textContent = `Streak: ${state.streak}`;
+}
+
+/* =========================================================
+   RACE LOOP — rival waka advances on its own clock
+   ========================================================= */
+function raceLoop(now) {
+  if (!state.running) return;
+
+  if (mp && mp.race) { // online race: no rival clock, just draw everyone's waka
+    render(now);
+    requestAnimationFrame(raceLoop);
+    return;
+  }
+
+  if (state.stakes !== 'infinite') {
+    const secondsPerLeg = state.stakes === 'extreme' ? 7 : 14;
+    const elapsed = (now - state.raceStartTime) / 1000;
+    state.rivalProgress = elapsed / secondsPerLeg;
+    if (state.rivalProgress >= state.raceLength) {
+      endRace(false);
+      return;
+    }
+  }
+
+  render(now);
+  requestAnimationFrame(raceLoop);
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function drawWater(now, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#0a2a3a'); grad.addColorStop(1, '#05141c');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  for (let y = 44; y < h - 26; y += 24) {
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 20) {
+      ctx.lineTo(x, y + Math.sin((x + y + now / 200) / 30) * 4);
+    }
+    ctx.stroke();
+  }
+}
+
+function renderMulti(now) {
+  const w = canvas.width, h = canvas.height;
+  drawWater(now, w, h);
+  drawKowhaiwhaiBorder(0, w);
+  drawKowhaiwhaiBorder(h - 26, w);
+  const trackStart = 60, trackEnd = w - 90, trackWidth = trackEnd - trackStart;
+  drawTinoRangatiratangaFlag(trackEnd + 14, 30, 34, 24);
+  const R = mp.race;
+  R.players.forEach((pl, i) => {
+    const t = R.table[pl.id] || { progress: 0 };
+    const target = Math.min(t.progress / state.raceLength, 1);
+    R.disp[pl.id] += (target - R.disp[pl.id]) * 0.12; // smooth glide to the new position
+    const y = 72 + i * 58;
+    const label = pl.name + (pl.id === mp.id ? ' ★' : '');
+    drawWaka(trackStart + R.disp[pl.id] * trackWidth, y, MP_COLORS[i % MP_COLORS.length], label, now, state.running && !R.over);
+  });
+}
+
+function render(now) {
+  if (mp && mp.race) { renderMulti(now); return; }
+  const w = canvas.width, h = canvas.height;
+  drawWater(now, w, h);
+
+  drawKowhaiwhaiBorder(0, w);
+  drawKowhaiwhaiBorder(h - 26, w);
+
+  const trackStart = 60, trackEnd = w - 90;
+  const trackWidth = trackEnd - trackStart;
+
+  drawTinoRangatiratangaFlag(trackEnd + 14, 30, 34, 24);
+
+  const playerFrac = Math.min(state.playerProgress / state.raceLength, 1);
+  const rivalFrac = state.stakes === 'infinite' ? 0 : Math.min(state.rivalProgress / state.raceLength, 1);
+
+  drawWaka(trackStart + playerFrac * trackWidth, h * 0.66, '#c1272d', 'You', now, state.running);
+  if (state.stakes !== 'infinite') {
+    drawWaka(trackStart + rivalFrac * trackWidth, h * 0.34, '#111111', 'Rival', now, state.running);
+  }
+}
+
+/* =========================================================
+   KOWHAIWHAI BORDER — a generic koru-scroll decorative band in
+   red/black/white, not a reproduction of any specific named or
+   iwi-attributed pattern, just the traditional visual language
+   used decoratively.
+   ========================================================= */
+function drawKoruUnit(x, y, scale, mirror, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale * (mirror ? -1 : 1), scale);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-16, 6);
+  ctx.quadraticCurveTo(-4, -9, 7, -3);
+  ctx.arc(7, 3, 6.5, -Math.PI * 1.3, Math.PI * 0.85, false);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawKowhaiwhaiBorder(y, width) {
+  ctx.fillStyle = '#0d0d0d';
+  ctx.fillRect(0, y, width, 26);
+  const spacing = 42;
+  let i = 0;
+  for (let x = 20; x < width; x += spacing) {
+    const color = i % 2 === 0 ? '#f5f0e8' : '#c1272d';
+    drawKoruUnit(x, y + 13, 1, i % 2 === 1, color);
+    i++;
+  }
+}
+
+/* =========================================================
+   TINO RANGATIRATANGA FLAG — flown near the finish line.
+   Tries a real hosted image first (images/tino-rangatiratanga.png,
+   same "host your own asset" pattern as the Howzat recording and
+   music track), falling back to a canvas-drawn approximation if
+   it hasn't been uploaded yet or fails to load. Tries PNG first
+   (better for flat colours/sharp edges like a flag), then JPG,
+   so either format works without needing to coordinate exactly
+   which one was uploaded.
+   ========================================================= */
+const flagImage = new Image();
+let flagImageLoaded = false;
+let flagImageFailed = false;
+// Looks in this folder's images/ first, then the original reo-race folder next door
+const FLAG_SOURCES = [
+  'images/tino-rangatiratanga.png',
+  'images/tino-rangatiratanga.jpg',
+  '../reo-race/images/tino-rangatiratanga.png',
+  '../reo-race/images/tino-rangatiratanga.jpg'
+];
+let flagSourceIndex = 0;
+flagImage.addEventListener('load', () => { flagImageLoaded = true; });
+flagImage.addEventListener('error', () => {
+  flagSourceIndex++;
+  if (flagSourceIndex < FLAG_SOURCES.length) {
+    flagImage.src = FLAG_SOURCES[flagSourceIndex];
+  } else {
+    flagImageFailed = true;
+  }
+});
+flagImage.src = FLAG_SOURCES[0];
+
+function drawTinoRangatiratangaFlag(x, y, w, h) {
+  ctx.save();
+  // pole
+  ctx.strokeStyle = '#8a7256';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h + 30); ctx.stroke();
+
+  if (flagImageLoaded) {
+    ctx.drawImage(flagImage, x, y, w, h);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+  } else {
+    drawFlagFallback(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function drawFlagFallback(x, y, w, h) {
+  ctx.save();
+  ctx.translate(x, y);
+  // black upper section
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+  // red lower section, curved boundary
+  ctx.fillStyle = '#c1272d';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.55);
+  ctx.quadraticCurveTo(w * 0.5, h * 0.35, w, h * 0.55);
+  ctx.lineTo(w, h); ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+  // white koru near the hoist
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1.5, w * 0.05);
+  ctx.beginPath();
+  ctx.arc(w * 0.36, h * 0.48, w * 0.15, 0.2, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0, 0, w, h);
+  ctx.restore();
+}
+
+/* =========================================================
+   WAKA — hull with raised prow/stern, three seated paddlers with
+   an animated paddling stroke synced to a shared rhythm
+   ========================================================= */
+function drawWaka(x, y, trimColor, label, now, paddling) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // hull — wood tone, raised stern (left) and taller raised prow (right)
+  ctx.fillStyle = '#6b4226';
+  ctx.beginPath();
+  ctx.moveTo(-38, 10);
+  ctx.quadraticCurveTo(-32, -6, -22, -15);
+  ctx.quadraticCurveTo(0, -7, 20, 3);
+  ctx.quadraticCurveTo(34, -12, 43, -25);
+  ctx.quadraticCurveTo(39, 7, 20, 13);
+  ctx.quadraticCurveTo(-10, 19, -38, 10);
+  ctx.closePath();
+  ctx.fill();
+  // trim stripe along the top edge
+  ctx.strokeStyle = trimColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-30, -4); ctx.quadraticCurveTo(0, -10, 24, 0);
+  ctx.stroke();
+
+  // three seated paddlers, staggered stroke phase for a rowing rhythm
+  const paddlerXs = [-16, 2, 20];
+  paddlerXs.forEach((px, i) => {
+    const phase = paddling ? (now / 260 + i * 1.4) : -0.6;
+    const strokeAngle = paddling ? Math.sin(phase) * 0.6 : -0.3;
+
+    ctx.fillStyle = '#3a2417';
+    ctx.beginPath(); ctx.ellipse(px, -2, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c98a5a';
+    ctx.beginPath(); ctx.arc(px, -10, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    const padX = px + Math.cos(strokeAngle) * 14;
+    const padY = 2 + Math.sin(strokeAngle) * 9;
+    ctx.strokeStyle = '#2a1a10';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(px, -4); ctx.lineTo(padX, padY); ctx.stroke();
+    ctx.fillStyle = '#5a3a20';
+    ctx.save();
+    ctx.translate(padX, padY + 4);
+    ctx.rotate(strokeAngle);
+    ctx.beginPath(); ctx.ellipse(0, 0, 3, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, -5, -30);
+  ctx.restore();
+}
+
+/* =========================================================
+   END OF RACE
+   ========================================================= */
+function endRace(won) {
+  state.running = false;
+  document.getElementById('resultsStandings').innerHTML = '';
+  document.getElementById('backToMenuBtn').classList.remove('hidden');
+  document.getElementById('backToLobbyBtn').classList.add('hidden');
+  document.getElementById('leaveRoomBtn').classList.add('hidden');
+  const acc = state.attempts > 0 ? Math.round((state.correctCount / state.attempts) * 100) : 0;
+  if (state.stakes === 'infinite') {
+    document.getElementById('resultsTitle').textContent = '🛶 Practice Complete';
+    document.getElementById('resultsMessage').textContent = `You answered ${state.correctCount} correctly out of ${state.attempts}.`;
+    playSound('win');
+  } else if (won) {
+    document.getElementById('resultsTitle').textContent = '🏆 You Won the Race!';
+    document.getElementById('resultsMessage').textContent = 'Your waka crossed the line first!';
+    playSound('win');
+  } else {
+    document.getElementById('resultsTitle').textContent = '🛶 The Rival Won';
+    document.getElementById('resultsMessage').textContent = 'Their waka got there first — try again!';
+    playSound('lose');
+  }
+  document.getElementById('resultsAccuracy').textContent = `${acc}%`;
+  showScreen('resultsScreen');
+}
+
+/* =========================================================
+   ONLINE MULTIPLAYER — Supabase Realtime (broadcast + presence).
+   No database and no accounts: a room is just a named channel.
+   The room creator is the "host": they choose the content, start
+   the race and make the final call on who crossed the line first.
+   Every device holds the same word list and uses the same random
+   seed, so all players get the same questions in the same order.
+   ========================================================= */
+const SUPABASE_URL = 'https://xzeffadrttqlsblpgsip.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rrp36CosoXeNYWmLQKgIpg_URS4bSbW'; // publishable key: designed to be public
+const MP_COLORS = ['#c1272d', '#e6b422', '#3b82f6', '#2ecc71'];
+const MP_MAX = 4;
+const CODE_CHARS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so a code can never spell a word
+
+let sbClient = null;
+function getClient() {
+  if (sbClient) return sbClient;
+  try {
+    if (window.supabase && window.supabase.createClient) {
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 10 } } });
+    }
+  } catch (e) { console.warn('Supabase client failed to start', e); }
+  return sbClient;
+}
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function seededOrder(n, seed) {
+  const rand = mulberry32(seed);
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+
+function genCode() {
+  let c = '';
+  for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return c;
+}
+function cleanName(s) { return ((s || '').replace(/[<>&"]/g, '').trim().slice(0, 12)) || 'Player'; }
+function loadSavedName() { try { return localStorage.getItem('reoRaceName') || ''; } catch (e) { return ''; } }
+function saveName(n) { try { localStorage.setItem('reoRaceName', n); } catch (e) {} }
+function setMpStatus(msg) { document.getElementById('mpStatus').textContent = msg || ''; }
+function setMpBusy(b) { ['mpCreateBtn', 'mpJoinBtn'].forEach(id => { document.getElementById(id).disabled = b; }); }
+
+function newMp(code, name, isHost) {
+  return {
+    code, name, isHost,
+    id: Math.random().toString(36).slice(2, 10),
+    ts: Date.now(),
+    channel: null, roster: [], joined: false, tracked: false,
+    settings: { contentMode: 'full', sectionIndex: 0 },
+    race: null, saved: null, hostMissingTimer: null
+  };
+}
+function myPresence() { return { id: mp.id, name: mp.name, host: mp.isHost, ts: mp.ts }; }
+
+function mpSend(event, payload) {
+  if (!mp || !mp.channel) return;
+  try {
+    const p = mp.channel.send({ type: 'broadcast', event: event, payload: payload });
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
+
+function readRoster() {
+  if (!mp || !mp.channel) return [];
+  const st = mp.channel.presenceState();
+  const seen = {};
+  Object.keys(st).forEach(k => { (st[k] || []).forEach(m => { if (m && m.id) seen[m.id] = m; }); });
+  const list = Object.keys(seen).map(k => seen[k]);
+  list.sort((a, b) => ((b.host ? 1 : 0) - (a.host ? 1 : 0)) || (a.ts - b.ts) || (a.id < b.id ? -1 : 1));
+  return list;
+}
+
+function wireChannel(ch) {
+  const live = () => mp && mp.channel === ch;
+  ch.on('presence', { event: 'sync' }, () => { if (live()) onPresenceSync(); });
+  ch.on('broadcast', { event: 'settings' }, (msg) => {
+    if (!live() || mp.isHost || !msg || !msg.payload) return;
+    mp.settings = { contentMode: msg.payload.contentMode === 'practice' ? 'practice' : 'full', sectionIndex: msg.payload.sectionIndex | 0 };
+    renderLobby();
+  });
+  ch.on('broadcast', { event: 'start' }, (msg) => { if (live() && !mp.isHost && msg && msg.payload) beginMultiRace(msg.payload); });
+  ch.on('broadcast', { event: 'progress' }, (msg) => { if (live() && msg && msg.payload) onRemoteProgress(msg.payload); });
+  ch.on('broadcast', { event: 'raceover' }, (msg) => {
+    if (live() && !mp.isHost && msg && msg.payload) finishMultiRace(msg.payload.winnerId, msg.payload.table);
+  });
+  ch.on('broadcast', { event: 'kick' }, (msg) => {
+    if (live() && msg && msg.payload && msg.payload.id === mp.id) leaveRoom('The host removed you from the room.');
+  });
+  ch.on('broadcast', { event: 'closed' }, () => { if (live() && !mp.isHost) leaveRoom('The host closed the room.'); });
+}
+
+function openChannel(code) {
+  const client = getClient();
+  if (!client) return Promise.reject(new Error('lib'));
+  const ch = client.channel('reorace-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: mp.id } } });
+  mp.channel = ch;
+  wireChannel(ch);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('timeout')); } }, 10000);
+    ch.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(ch); }
+        else if (mp && mp.channel === ch && mp.tracked) { try { await ch.track(myPresence()); } catch (e) {} } // re-announce after a reconnect
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        if (!settled) { settled = true; clearTimeout(timer); reject(new Error(status)); }
+      }
+    });
+  });
+}
+
+async function teardownChannel() {
+  if (!mp) return;
+  if (mp.hostMissingTimer) { clearTimeout(mp.hostMissingTimer); mp.hostMissingTimer = null; }
+  const ch = mp.channel;
+  mp.channel = null;
+  if (!ch) return;
+  try { await ch.untrack(); } catch (e) {}
+  try { const c = getClient(); if (c) await c.removeChannel(ch); } catch (e) {}
+}
+
+async function failConnect(e) {
+  console.warn('Online connection problem:', e);
+  await teardownChannel();
+  mp = null;
+  setMpBusy(false);
+  setMpStatus(e && e.message === 'lib'
+    ? "Online play couldn't load. Check the internet connection, or ask IT whether the school network allows supabase.co."
+    : "Couldn't connect. Check the internet connection — some school networks block live connections.");
+}
+
+/* ---------- create / join / leave ---------- */
+async function createRoom() {
+  initAudio();
+  const name = cleanName(document.getElementById('mpName').value);
+  saveName(name);
+  setMpBusy(true);
+  setMpStatus('Creating your room…');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = genCode();
+    mp = newMp(code, name, true);
+    try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+    await sleep(900); // let any existing room with this code show itself
+    if (readRoster().some(p => p.host)) { await teardownChannel(); mp = null; continue; } // code already in use, try another
+    try { await mp.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+    mp.tracked = true; mp.joined = true;
+    setMpBusy(false);
+    onPresenceSync();
+    enterLobby();
+    return;
+  }
+  await failConnect(new Error('codes'));
+}
+
+async function joinRoom() {
+  initAudio();
+  const name = cleanName(document.getElementById('mpName').value);
+  const code = (document.getElementById('mpCodeInput').value || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { setMpStatus('Type the 4-letter room code first.'); return; }
+  saveName(name);
+  setMpBusy(true);
+  setMpStatus('Looking for room ' + code + '…');
+  mp = newMp(code, name, false);
+  try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+  try { await mp.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+  mp.tracked = true;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 4000) {
+    if (readRoster().some(p => p.host)) break;
+    await sleep(250);
+  }
+  const roster = readRoster();
+  if (!roster.some(p => p.host)) {
+    await teardownChannel(); mp = null; setMpBusy(false);
+    setMpStatus('No room found with the code ' + code + '. Check the code and try again.');
+    return;
+  }
+  const myIdx = roster.findIndex(p => p.id === mp.id);
+  if (myIdx >= MP_MAX) {
+    await teardownChannel(); mp = null; setMpBusy(false);
+    setMpStatus('That room is full (' + MP_MAX + ' players).');
+    return;
+  }
+  setMpBusy(false);
+  mp.joined = true;
+  mp.roster = roster;
+  setMpStatus('');
+  enterLobby();
+}
+
+async function leaveRoom(msg, announce) {
+  if (mp) {
+    if (mp.race) { mp.race.over = true; if (mp.race.fallbackTimer) clearTimeout(mp.race.fallbackTimer); }
+    if (announce && mp.isHost && mp.channel) { mpSend('closed', {}); await sleep(200); }
+    if (mp.saved) { state.contentMode = mp.saved.contentMode; state.sectionIndex = mp.saved.sectionIndex; }
+    await teardownChannel();
+  }
+  mp = null;
+  state.running = false;
+  setMpBusy(false);
+  showScreen('mpMenuScreen');
+  setMpStatus(msg || '');
+}
+
+/* ---------- roster & host-presence tracking ---------- */
+function onPresenceSync() {
+  if (!mp || !mp.channel) return;
+  mp.roster = readRoster();
+  if (!mp.joined) return;
+  const hasHost = mp.roster.some(p => p.host);
+  if (!hasHost && !mp.hostMissingTimer) {
+    // give a brief grace period so a momentary wobble doesn't kick everyone out
+    mp.hostMissingTimer = setTimeout(() => {
+      if (!mp) return;
+      mp.hostMissingTimer = null;
+      if (!readRoster().some(p => p.host)) onHostGone();
+    }, 5000);
+  } else if (hasHost && mp.hostMissingTimer) {
+    clearTimeout(mp.hostMissingTimer); mp.hostMissingTimer = null;
+  }
+  renderLobby();
+  if (mp.isHost) broadcastSettings();
+}
+
+function onHostGone() {
+  if (!mp) return;
+  if (mp.race && !mp.race.over) { finishMultiRace(leaderId(), mp.race.table); return; }
+  leaveRoom('The host left the room.');
+}
+
+/* ---------- lobby ---------- */
+function setInputMode(m) {
+  state.inputMode = m;
+  document.getElementById('modeSprintBtn').classList.toggle('selected', m === 'sprint');
+  document.getElementById('modeTyperBtn').classList.toggle('selected', m === 'typer');
+  document.getElementById('lobbySprintBtn').classList.toggle('selected', m === 'sprint');
+  document.getElementById('lobbyTyperBtn').classList.toggle('selected', m === 'typer');
+}
+
+function populateLobbySectionSelect() {
+  const sel = document.getElementById('lobbySectionSelect');
+  sel.innerHTML = '';
+  SECTIONS.forEach((s, i) => {
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+}
+populateLobbySectionSelect();
+
+function enterLobby() {
+  document.getElementById('lobbyNote').textContent = '';
+  showScreen('lobbyScreen');
+  renderLobby();
+}
+
+function broadcastSettings() {
+  if (mp && mp.isHost) mpSend('settings', mp.settings);
+}
+
+function renderLobby() {
+  if (!mp) return;
+  document.getElementById('lobbyCode').textContent = mp.code;
+  setInputMode(state.inputMode);
+
+  const active = mp.roster.slice(0, MP_MAX);
+  const box = document.getElementById('lobbyPlayers');
+  box.innerHTML = '';
+  active.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'playerRow';
+    const dot = document.createElement('span');
+    dot.className = 'playerDot';
+    dot.style.background = MP_COLORS[i % MP_COLORS.length];
+    const nm = document.createElement('span');
+    nm.className = 'playerName';
+    nm.textContent = p.name;
+    const tag = document.createElement('span');
+    tag.className = 'playerTag';
+    tag.textContent = [p.host ? 'host' : '', p.id === mp.id ? 'you' : ''].filter(Boolean).join(', ');
+    row.appendChild(dot); row.appendChild(nm); row.appendChild(tag);
+    if (mp.isHost && p.id !== mp.id) {
+      const kick = document.createElement('button');
+      kick.className = 'secondary';
+      kick.textContent = 'Remove';
+      kick.style.padding = '4px 10px';
+      kick.addEventListener('click', () => mpSend('kick', { id: p.id }));
+      row.appendChild(kick);
+    }
+    box.appendChild(row);
+  });
+
+  const s = mp.settings;
+  document.getElementById('lobbyHostSettings').classList.toggle('hidden', !mp.isHost);
+  document.getElementById('lobbySettingsView').classList.toggle('hidden', mp.isHost);
+  document.getElementById('lobbyStartBtn').classList.toggle('hidden', !mp.isHost);
+  document.getElementById('lobbyWaitMsg').classList.toggle('hidden', mp.isHost);
+  document.getElementById('lobbyFullBtn').classList.toggle('selected', s.contentMode === 'full');
+  document.getElementById('lobbyPracticeBtn').classList.toggle('selected', s.contentMode === 'practice');
+  document.getElementById('lobbySectionSelect').classList.toggle('hidden', s.contentMode !== 'practice');
+  document.getElementById('lobbySectionSelect').value = String(s.sectionIndex);
+  const secName = (SECTIONS[s.sectionIndex] || SECTIONS[0]).name;
+  document.getElementById('lobbySettingsSummary').textContent = s.contentMode === 'practice'
+    ? 'Host chose: ' + secName : 'Host chose: Full Race (all kupu)';
+
+  const startBtn = document.getElementById('lobbyStartBtn');
+  startBtn.disabled = active.length < 2;
+  startBtn.textContent = active.length < 2 ? 'Waiting for another player…' : '🛶 Start Race';
+}
+
+/* ---------- starting a race ---------- */
+function hostStartRace() {
+  if (!mp || !mp.isHost) return;
+  const players = mp.roster.slice(0, MP_MAX).map(p => ({ id: p.id, name: p.name }));
+  if (players.length < 2) return;
+  const payload = {
+    seed: Math.floor(Math.random() * 2147483647),
+    contentMode: mp.settings.contentMode,
+    sectionIndex: mp.settings.sectionIndex,
+    raceLength: 12,
+    players: players
+  };
+  mpSend('start', payload);
+  beginMultiRace(payload);
+}
+
+function beginMultiRace(p) {
+  if (!mp) return;
+  if (mp.race && !mp.race.over && mp.race.seed === p.seed) return; // duplicate message
+  if (!p.players.some(x => x.id === mp.id)) {
+    document.getElementById('lobbyNote').textContent = 'A race is already underway — you will be in the next one.';
+    return;
+  }
+  if (mp.race && mp.race.fallbackTimer) clearTimeout(mp.race.fallbackTimer);
+  if (!mp.saved) mp.saved = { contentMode: state.contentMode, sectionIndex: state.sectionIndex };
+  state.contentMode = p.contentMode === 'practice' ? 'practice' : 'full';
+  state.sectionIndex = p.sectionIndex | 0;
+  state.raceLength = p.raceLength || 12;
+
+  const pool = getActivePool();
+  const R = { seed: p.seed, players: p.players, order: seededOrder(pool.length, p.seed), qn: 0, table: {}, disp: {}, go: false, over: false, fallbackTimer: null };
+  p.players.forEach(pl => { R.table[pl.id] = { progress: 0, correct: 0, attempts: 0 }; R.disp[pl.id] = 0; });
+  mp.race = R;
+
+  state.playerProgress = 0; state.rivalProgress = 0; state.streak = 0;
+  state.attempts = 0; state.correctCount = 0; state.usedIndices = [];
+  state.running = true;
+  state.raceStartTime = performance.now();
+  canvas.height = 300;
+  document.getElementById('sectionDisplay').textContent =
+    (state.contentMode === 'practice' ? SECTIONS[state.sectionIndex].name : 'Full Race') + ' · Online';
+  updateHud();
+  document.getElementById('optionsGrid').classList.add('hidden');
+  document.getElementById('typerArea').classList.add('hidden');
+  document.getElementById('revealBar').textContent = '';
+  document.getElementById('clueBar').textContent = 'Get ready…';
+  showScreen('raceScreen');
+  requestAnimationFrame(raceLoop);
+
+  let n = 3;
+  (function tick() {
+    if (!mp || mp.race !== R || R.over) return;
+    if (n > 0) {
+      document.getElementById('clueBar').innerHTML = '<b style="font-size:1.8em;">' + n + '</b>';
+      playTone(440, 0.1, 'triangle', 0.12, 0);
+      n--;
+      setTimeout(tick, 900);
+    } else {
+      document.getElementById('clueBar').innerHTML = '<b>Haere!</b>';
+      playTone(880, 0.25, 'triangle', 0.15, 0);
+      R.go = true;
+      nextQuestion();
+    }
+  })();
+}
+
+/* ---------- progress and finishing ---------- */
+function mpReportProgress() {
+  const R = mp && mp.race;
+  if (!R || R.over) return;
+  const me = { progress: state.playerProgress, correct: state.correctCount, attempts: state.attempts };
+  R.table[mp.id] = me;
+  mpSend('progress', { id: mp.id, progress: me.progress, correct: me.correct, attempts: me.attempts });
+  if (state.playerProgress >= state.raceLength) {
+    if (mp.isHost) declareWinner(mp.id); else scheduleFallbackEnd();
+  }
+}
+
+function onRemoteProgress(d) {
+  const R = mp && mp.race;
+  if (!R || R.over || !d || !R.table[d.id] || d.id === mp.id) return;
+  R.table[d.id] = { progress: d.progress | 0, correct: d.correct | 0, attempts: d.attempts | 0 };
+  if ((d.progress | 0) >= state.raceLength) {
+    if (mp.isHost) declareWinner(d.id); else scheduleFallbackEnd();
+  }
+}
+
+function declareWinner(id) {
+  const R = mp && mp.race;
+  if (!R || R.over) return;
+  mpSend('raceover', { winnerId: id, table: R.table });
+  finishMultiRace(id, R.table);
+}
+
+// If the host's final call never arrives (e.g. their connection dropped), end the race locally.
+function scheduleFallbackEnd() {
+  const R = mp && mp.race;
+  if (!R || R.over || R.fallbackTimer) return;
+  R.fallbackTimer = setTimeout(() => { R.fallbackTimer = null; if (mp && mp.race === R && !R.over) finishMultiRace(leaderId(), R.table); }, 3500);
+}
+
+function leaderId() {
+  const R = mp.race;
+  let best = R.players[0].id, bestP = -1;
+  R.players.forEach(pl => { const t = R.table[pl.id]; if (t && t.progress > bestP) { bestP = t.progress; best = pl.id; } });
+  return best;
+}
+
+function finishMultiRace(winnerId, table) {
+  const R = mp && mp.race;
+  if (!R || R.over) return;
+  R.over = true;
+  if (R.fallbackTimer) { clearTimeout(R.fallbackTimer); R.fallbackTimer = null; }
+  if (table) { Object.keys(table).forEach(k => { if (R.table[k]) R.table[k] = table[k]; }); }
+  state.running = false;
+
+  const nameOf = {};
+  R.players.forEach(pl => { nameOf[pl.id] = pl.name; });
+  const standings = R.players.map((pl, i) => ({ id: pl.id, name: pl.name, color: MP_COLORS[i % MP_COLORS.length], t: R.table[pl.id] || { progress: 0, correct: 0, attempts: 0 } }));
+  standings.sort((a, b) => {
+    if (a.id === winnerId) return -1;
+    if (b.id === winnerId) return 1;
+    return (b.t.progress - a.t.progress) || (b.t.correct - a.t.correct);
+  });
+
+  const iWon = winnerId === mp.id;
+  document.getElementById('resultsTitle').textContent = iWon ? '🏆 You Won the Race!' : '🛶 ' + (nameOf[winnerId] || 'Someone') + ' Won';
+  document.getElementById('resultsMessage').textContent = iWon ? 'Your waka crossed the line first!' : 'Their waka got there first — try again!';
+  const acc = state.attempts > 0 ? Math.round((state.correctCount / state.attempts) * 100) : 0;
+  document.getElementById('resultsAccuracy').textContent = acc + '%';
+
+  const box = document.getElementById('resultsStandings');
+  box.innerHTML = '';
+  const ord = ['1st', '2nd', '3rd', '4th'];
+  standings.forEach((st, i) => {
+    const row = document.createElement('div');
+    row.className = 'standRow';
+    const place = document.createElement('b'); place.textContent = ord[i] || (i + 1) + 'th';
+    place.style.minWidth = '34px';
+    const dot = document.createElement('span'); dot.className = 'playerDot'; dot.style.background = st.color;
+    const nm = document.createElement('span'); nm.className = 'playerName';
+    nm.textContent = st.name + (st.id === mp.id ? ' (you)' : '');
+    const sc = document.createElement('span'); sc.className = 'playerTag';
+    sc.textContent = st.t.progress + ' / ' + state.raceLength + ' paddles · ' + st.t.correct + ' of ' + st.t.attempts + ' right';
+    row.appendChild(place); row.appendChild(dot); row.appendChild(nm); row.appendChild(sc);
+    box.appendChild(row);
+  });
+
+  document.getElementById('backToMenuBtn').classList.add('hidden');
+  document.getElementById('backToLobbyBtn').classList.remove('hidden');
+  document.getElementById('leaveRoomBtn').classList.remove('hidden');
+  playSound(iWon ? 'win' : 'lose');
+  showScreen('resultsScreen');
+}
+
+function backToLobby() {
+  if (!mp) return;
+  mp.race = null;
+  state.running = false;
+  enterLobby();
+}
+
+/* ---------- button wiring ---------- */
+document.getElementById('openOnlineBtn').addEventListener('click', () => {
+  initAudio();
+  document.getElementById('mpName').value = loadSavedName();
+  setMpStatus('');
+  setMpBusy(false);
+  showScreen('mpMenuScreen');
+});
+document.getElementById('mpMenuBackBtn').addEventListener('click', () => showScreen('startScreen'));
+document.getElementById('mpCreateBtn').addEventListener('click', createRoom);
+document.getElementById('mpJoinBtn').addEventListener('click', joinRoom);
+document.getElementById('mpCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
+
+document.getElementById('lobbySprintBtn').addEventListener('click', () => setInputMode('sprint'));
+document.getElementById('lobbyTyperBtn').addEventListener('click', () => setInputMode('typer'));
+document.getElementById('lobbyFullBtn').addEventListener('click', () => {
+  if (!mp || !mp.isHost) return;
+  mp.settings.contentMode = 'full'; renderLobby(); broadcastSettings();
+});
+document.getElementById('lobbyPracticeBtn').addEventListener('click', () => {
+  if (!mp || !mp.isHost) return;
+  mp.settings.contentMode = 'practice'; renderLobby(); broadcastSettings();
+});
+document.getElementById('lobbySectionSelect').addEventListener('change', (e) => {
+  if (!mp || !mp.isHost) return;
+  mp.settings.sectionIndex = parseInt(e.target.value, 10) || 0; renderLobby(); broadcastSettings();
+});
+document.getElementById('lobbyStartBtn').addEventListener('click', hostStartRace);
+document.getElementById('lobbyLeaveBtn').addEventListener('click', () => leaveRoom('', true));
+document.getElementById('backToLobbyBtn').addEventListener('click', backToLobby);
+document.getElementById('leaveRoomBtn').addEventListener('click', () => leaveRoom('', true));
+
+</script>
+</body>
+</html>
