@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rebellion on the Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --ivory:#fbf6ea; --paper:#f7f0de; --ink:#3b2a22; --muted:#7a6558; --accent:#a8472f; --accent-d:#8a3622;
+  --gold:#c8962e; --sage:#6b8250; --line:#e3d6ba; --card-shadow:0 10px 24px rgba(80,52,30,.18);
+  --serif:'Playfair Display',Georgia,'Times New Roman',serif; --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--ivory); color:var(--ink); font-family:var(--sans); }
+body {
+  background:
+    radial-gradient(1100px 600px at 8% -10%, rgba(232,196,110,.35), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(196,120,90,.18), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(120,90,50,.035) 0 1px, transparent 1px 38px),
+    repeating-linear-gradient(90deg, rgba(120,90,50,.035) 0 1px, transparent 1px 38px),
+    var(--ivory);
+  background-attachment:fixed;
+}
+.hidden { display:none !important; }
+#app { min-height:100%; padding:18px 14px 56px; display:flex; flex-direction:column; align-items:center; }
+.screen { width:min(1100px,100%); }
+h1,h2,h3 { font-family:var(--serif); margin:0; letter-spacing:-.01em; }
+.pill { display:inline-block; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:99px; padding:6px 12px; color:var(--accent-d); font-weight:600; }
+.panel { background:rgba(255,255,255,.82); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 18px 40px rgba(110,75,40,.10); backdrop-filter:blur(4px); }
+button { font-family:inherit; font-size:1rem; border-radius:14px; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; cursor:pointer; transition:transform .08s, box-shadow .15s, background .15s; }
+button:hover:not(:disabled) { box-shadow:0 6px 16px rgba(110,75,40,.16); }
+button:active:not(:disabled) { transform:translateY(1px); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent-d); font-weight:600; }
+button.primary:hover:not(:disabled) { background:var(--accent-d); }
+button.ghost { background:transparent; }
+button.small { padding:6px 11px; font-size:.85rem; border-radius:10px; }
+label.lbl { display:block; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; font-weight:600; }
+input[type=text] { width:100%; font:inherit; padding:13px 14px; border-radius:14px; border:1px solid var(--line); background:#fffdf7; color:var(--ink); }
+input[type=text]:focus { outline:2px solid rgba(168,71,47,.35); }
+select { font:inherit; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#fffdf7; color:var(--ink); }
+
+/* ---------- menu ---------- */
+.menuGrid { display:grid; grid-template-columns:1.15fr .85fr; gap:28px; align-items:center; margin-top:18px; }
+.hero h1 { font-size:clamp(2.2rem,6vw,4rem); line-height:1.02; margin:16px 0 14px; }
+.hero p { color:var(--muted); font-size:1.05rem; line-height:1.55; max-width:34em; margin:0 0 16px; }
+.heroCards { display:flex; margin-top:22px; padding-left:8px; }
+.heroCards .card { margin-left:-34px; transform:rotate(var(--rot)); }
+.heroCards .card:first-child { margin-left:0; }
+.stack { display:flex; flex-direction:column; gap:12px; }
+.divider { text-align:center; font-size:.7rem; letter-spacing:.2em; color:var(--muted); text-transform:uppercase; display:flex; align-items:center; gap:12px; }
+.divider::before,.divider::after { content:""; flex:1; height:1px; background:var(--line); }
+.statusMsg { min-height:1.3em; color:#b4452f; font-size:.92rem; }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+/* ---------- lobby ---------- */
+.lobbyGrid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:16px; }
+.codeBig { font-family:var(--serif); font-size:clamp(2.6rem,9vw,4.4rem); letter-spacing:.18em; color:var(--accent); text-align:center; margin:4px 0; }
+.seat { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:#fffdf7; margin-top:8px; }
+.seat .nm { flex:1; font-weight:600; }
+.tag { font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.modeBtns { display:flex; gap:8px; flex-wrap:wrap; }
+.modeBtns button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+/* ---------- cards ---------- */
+.card { --cw:170px; width:var(--cw); font-size:calc(var(--cw) / 15); background:var(--paper); border:2px solid var(--ink); border-radius:calc(var(--cw) * .07); padding:calc(var(--cw) * .045); position:relative; display:flex; flex-direction:column; box-shadow:var(--card-shadow); user-select:none; flex:0 0 auto; }
+.card .portrait { border:1.5px solid var(--ink); border-radius:calc(var(--cw) * .045); overflow:hidden; aspect-ratio:200/140; background:#ddd; line-height:0; }
+.card .portrait svg { width:100%; height:100%; display:block; }
+.card .rank { position:absolute; top:calc(var(--cw) * .025); left:calc(var(--cw) * .025); width:2.1em; height:2.1em; border-radius:50%; background:var(--accent); color:#fff; font-family:var(--serif); font-weight:700; display:grid; place-items:center; border:2px solid var(--paper); z-index:2; box-shadow:0 2px 5px rgba(0,0,0,.25); }
+.card .names { font-family:var(--serif); font-weight:700; text-align:center; font-size:1.02em; margin-top:.5em; line-height:1.15; }
+.card .title { text-align:center; text-transform:uppercase; letter-spacing:.14em; font-size:.6em; color:var(--accent); margin-top:.45em; font-weight:700; }
+.card .text { font-size:.76em; text-align:center; line-height:1.3; margin-top:.35em; color:#4b382e; flex:1; display:flex; align-items:center; justify-content:center; }
+.card.sm { --cw:116px; } .card.xs { --cw:84px; }
+.card.xs .text, .card.xs .title { display:none; }
+.card.sm .text { display:none; }
+.card.back { background:repeating-linear-gradient(45deg,#8a3622 0 8px,#a8472f 8px 16px); }
+.card.back::after { content:"★"; position:absolute; inset:0; display:grid; place-items:center; color:#f5dca0; font-size:calc(var(--cw) * .3); }
+.card.back > * { visibility:hidden; }
+.card.pick { cursor:pointer; }
+.card.pick:hover { transform:translateY(-6px); }
+.card.sel { transform:translateY(-14px); box-shadow:0 0 0 4px rgba(168,71,47,.55), var(--card-shadow); }
+.card.dim { opacity:.5; filter:grayscale(.5); }
+.chip { display:inline-flex; align-items:center; gap:4px; border:1.5px solid var(--ink); border-radius:8px; padding:2px 7px; font-size:.78rem; font-weight:700; color:var(--ink); }
+.chip small { font-weight:600; opacity:.8; }
+
+/* ---------- table ---------- */
+.topbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; margin-bottom:12px; }
+.topbar h2 { font-size:1.35rem; }
+.badge { background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:99px; padding:6px 12px; font-size:.82rem; }
+.opps { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:12px; }
+.opp { background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:16px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+.opp.turn { border-color:var(--accent); box-shadow:0 0 0 3px rgba(168,71,47,.25); }
+.opp.out { opacity:.55; filter:grayscale(.6); }
+.opp.targetable { cursor:pointer; border-color:var(--sage); box-shadow:0 0 0 3px rgba(107,130,80,.35); }
+.opp.targetable:hover { background:#f2f7ea; }
+.opp .hd { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.opp .nm { font-weight:700; font-family:var(--serif); }
+.seals { display:flex; gap:4px; flex-wrap:wrap; }
+.seal { width:14px; height:14px; border-radius:50%; border:2px solid var(--accent); background:transparent; }
+.seal.on { background:var(--accent); }
+.discards { display:flex; gap:4px; flex-wrap:wrap; min-height:24px; align-items:center; }
+.oppHand { display:flex; gap:8px; align-items:center; }
+.status { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.status.prot { color:#2d6a8a; } .status.out { color:#9a3b2b; } .status.turn { color:var(--accent); }
+.mid { display:grid; grid-template-columns:1fr 240px; gap:12px; margin-bottom:12px; }
+.logBox { background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:16px; padding:10px 14px; max-height:150px; overflow-y:auto; font-size:.9rem; line-height:1.45; }
+.logBox .l-out { color:#9a3b2b; font-weight:600; } .logBox .l-round { color:var(--accent-d); font-weight:700; }
+.deckBox { background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:16px; padding:10px 14px; display:flex; gap:12px; align-items:center; }
+.me { background:rgba(255,255,255,.85); border:1px solid var(--line); border-radius:20px; padding:12px 14px 16px; }
+.me.turn { border-color:var(--accent); box-shadow:0 0 0 3px rgba(168,71,47,.22); }
+.meHead { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+.hand { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; padding:14px 0 6px; min-height:120px; }
+.tray { background:#fffdf7; border:1px dashed #d8c7a3; border-radius:14px; padding:12px 14px; margin-top:8px; }
+.tray .msg { margin:0 0 8px; }
+.pickRow { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+.pickRow button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+.noteBar { background:#fff7df; border:1px solid #e9cf86; border-radius:14px; padding:10px 14px; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.noteBar .txt { flex:1; min-width:180px; }
+
+/* ---------- overlays ---------- */
+.overlay { position:fixed; inset:0; background:rgba(40,28,20,.55); display:flex; align-items:flex-start; justify-content:center; padding:20px 12px; overflow-y:auto; z-index:50; }
+.modal { background:var(--ivory); border-radius:22px; border:1px solid var(--line); padding:22px; width:min(860px,100%); box-shadow:0 30px 70px rgba(0,0,0,.35); margin:auto; }
+.reveals { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:14px 0; }
+.rev { text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.rev .nm { font-weight:700; font-family:var(--serif); }
+.rev.win .nm::after { content:" ★"; color:var(--gold); }
+.refList { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px; justify-items:center; margin-top:14px; }
+.refList .cnt { text-align:center; font-size:.8rem; color:var(--muted); margin-top:4px; }
+.rules p, .rules li { line-height:1.55; color:#4b382e; }
+.footer { margin-top:26px; font-size:.78rem; color:var(--muted); text-align:center; }
+
+@media (max-width:820px) {
+  .menuGrid, .lobbyGrid { grid-template-columns:1fr; }
+  .mid { grid-template-columns:1fr; }
+  .card { --cw:150px; } .card.sm { --cw:104px; } .card.xs { --cw:76px; }
+  .hand { gap:10px; }
+  .heroCards { display:none; }
+}
+
+/* sound button and played-card showcase */
+.muteBtn { position:fixed; right:14px; bottom:14px; z-index:70; width:46px; height:46px; border-radius:50%; padding:0; font-size:1.25rem; box-shadow:0 6px 16px rgba(60,40,20,.25); }
+#fxLayer { position:fixed; inset:0; z-index:60; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+.fxWrap { display:flex; flex-direction:column; align-items:center; gap:14px; animation:fxLand 2.4s ease both; }
+.card.fx { --cw:210px; box-shadow:0 0 0 5px rgba(200,150,46,.55), 0 30px 70px rgba(0,0,0,.45); }
+.fxCap { background:rgba(251,246,234,.96); border:1px solid var(--line); border-radius:99px; padding:9px 20px; font-size:1.05rem; box-shadow:0 8px 24px rgba(0,0,0,.25); text-align:center; }
+@keyframes fxLand {
+  0% { transform:translateY(-85vh) rotate(-16deg) scale(.7); opacity:0; }
+  16% { transform:translateY(0) rotate(2deg) scale(1.1); opacity:1; }
+  24% { transform:translateY(0) rotate(0) scale(1); opacity:1; }
+  86% { transform:translateY(0) scale(1); opacity:1; }
+  100% { transform:translateY(-10px) scale(.96); opacity:0; }
+}
+@media (max-width:820px) { .card.fx { --cw:170px; } }
+/* ---- secret-meeting additions ---- */
+.boards { display:flex; flex-direction:column; gap:10px; padding:14px 16px; margin-bottom:12px; }
+.trackRow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.trackName { width:104px; font-family:var(--serif); font-weight:700; font-size:.95rem; }
+.slots { display:flex; gap:6px; flex-wrap:wrap; }
+.slot { width:62px; height:46px; border-radius:10px; border:2px dashed var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:.62rem; text-align:center; color:var(--muted); line-height:1.1; background:rgba(255,255,255,.6); }
+.slot .ic { font-size:1.15rem; }
+.slot.fillSoc { background:#4f7a4a; border:2px solid #2f5a2f; color:#fff; }
+.slot.fillPig { background:#b3382c; border:2px solid #7a231a; color:#fff; }
+.slot.final { border-style:solid; border-color:var(--accent); color:var(--accent); font-weight:700; }
+.trackerDots { display:flex; gap:6px; }
+.tdot { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); background:#fff; }
+.tdot.on { background:var(--accent); border-color:var(--accent-d); }
+.seats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+.pseat { position:relative; background:rgba(255,255,255,.85); border:2px solid var(--line); border-radius:16px; padding:10px; display:flex; gap:10px; align-items:center; }
+.pseat .av { width:54px; height:54px; flex:0 0 54px; }
+.pseat .av svg { width:100%; height:100%; display:block; }
+.pseat .nm { font-family:var(--serif); font-weight:700; font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pseat .tags { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; }
+.tg { font-size:.6rem; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:99px; background:#efe6cf; color:var(--ink); font-weight:700; }
+.tg.chair { background:#e7c76a; } .tg.deputy { background:#b7cfc0; } .tg.pig { background:#b3382c; color:#fff; } .tg.nap { background:#2b2527; color:#f3d36b; } .tg.yes { background:#4f7a4a; color:#fff; } .tg.no { background:#a8472f; color:#fff; } .tg.wait { background:#fff; border:1px dashed var(--muted); color:var(--muted); } .tg.done { background:#4f7a4a; color:#fff; } .tg.lim { background:#ddd; color:#666; }
+.pseat.dead { opacity:.4; filter:grayscale(1); }
+.pseat.me { border-color:var(--gold); }
+.pseat.pick { cursor:pointer; border-color:var(--sage); box-shadow:0 0 0 3px rgba(107,130,80,.25); }
+.pseat.pick:hover { transform:translateY(-3px); }
+.pseat.sel { border-color:var(--accent); box-shadow:0 0 0 4px rgba(168,71,47,.45); transform:translateY(-3px); }
+.pseat.nolim { opacity:.55; }
+.tableLower { display:grid; grid-template-columns:1.5fr 1fr; gap:12px; align-items:start; }
+.side { display:flex; flex-direction:column; gap:12px; }
+.rolePanel { padding:14px; text-align:center; }
+.rolePanel .card { margin:8px auto; }
+.policy { width:var(--pw,110px); aspect-ratio:120/160; border-radius:10px; box-shadow:var(--card-shadow); background:#fff; display:inline-block; }
+.policy svg { width:100%; height:100%; display:block; }
+.policy.pick { cursor:pointer; transition:transform .12s; } .policy.pick:hover { transform:translateY(-6px); }
+.policy.sel { transform:translateY(-12px); box-shadow:0 0 0 4px rgba(168,71,47,.55), var(--card-shadow); }
+.policies { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
+.bigBtns { display:flex; gap:14px; justify-content:center; margin:10px 0; }
+.bigBtns button { font-size:1.3rem; padding:16px 38px; font-weight:700; border-radius:16px; }
+.bigBtns .yes { background:#4f7a4a; color:#fff; border-color:#2f5a2f; } .bigBtns .no { background:#a8472f; color:#fff; border-color:#7a2c1b; }
+.bigBtns button.sel { box-shadow:0 0 0 4px rgba(200,150,46,.6); }
+.msgBig { font-family:var(--serif); font-size:1.25rem; text-align:center; margin:4px 0 8px; }
+.card.role { --cw:170px; }
+.card.fx.role { --cw:210px; }
+.fxBig { font-family:var(--serif); font-size:2.4rem; font-weight:800; text-align:center; background:rgba(251,246,234,.97); padding:18px 36px; border-radius:22px; border:2px solid var(--gold); box-shadow:0 30px 70px rgba(0,0,0,.4); }
+.fxBig small { display:block; font-size:1rem; font-weight:500; font-family:var(--sans); color:var(--muted); margin-top:6px; }
+.fxBig.good { color:#2f5a2f; } .fxBig.bad { color:#a8472f; }
+.policy.fxp { --pw:170px; box-shadow:0 0 0 5px rgba(200,150,46,.55), 0 30px 70px rgba(0,0,0,.45); }
+@media (max-width:820px) {
+  .tableLower { grid-template-columns:1fr; }
+  .trackName { width:100%; }
+  .slot { width:50px; height:42px; }
+  .seats { grid-template-columns:repeat(2,1fr); }
+  .policy { --pw:92px; }
+  .bigBtns button { padding:14px 26px; }
+  .card.role { --cw:140px; }
+}
+.modal .card.role { margin:12px auto; display:block; }
+/* ---- rebellion on the farm ---- */
+.stage { padding:16px; margin-bottom:12px; text-align:center; }
+.stage.day { background:linear-gradient(180deg,#fff3c4,#fbe2a3); }
+.stage h3 { font-size:1.5rem; margin:10px 0 4px; }
+.stage .sub { margin:0; font-size:.95rem; opacity:.85; }
+.timerBar { height:8px; border-radius:99px; background:rgba(0,0,0,.1); margin:10px auto 0; max-width:420px; overflow:hidden; }
+.timerBar > i { display:block; height:100%; background:#c8962e; width:100%; transition:width .25s linear; }
+.timerNum { font-family:var(--serif); font-size:1.3rem; font-weight:700; margin-top:4px; }
+.track { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.mnode { width:128px; text-align:center; opacity:.8; }
+.mnode .dot { width:54px; height:54px; border-radius:50%; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-size:1.5rem; font-weight:800; background:#fffdf4; border:3px solid #b9a877; color:#6b5a30; }
+.mnode.cur { opacity:1; } .mnode.cur .dot { border-color:#a8472f; box-shadow:0 0 0 4px rgba(168,71,47,.3); color:#a8472f; }
+.mnode.ok .dot { background:#4f7a4a; border-color:#35592f; color:#fff; opacity:1; } .mnode.bad .dot { background:#b3382c; border-color:#7c231b; color:#fff; }
+.mnode.ok, .mnode.bad { opacity:1; }
+.mname { font-family:var(--serif); font-weight:700; font-size:.86rem; line-height:1.15; }
+.msub { font-size:.7rem; color:var(--muted); }
+.rej { margin-top:10px; font-size:.85rem; }
+.rd { display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid #b3382c; margin:0 2px; vertical-align:middle; } .rd.on { background:#b3382c; }
+.voteGrid { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; justify-content:flex-start; }
+.vt { font-size:.78rem; font-weight:600; padding:3px 9px; border-radius:99px; } .vt.yes { background:#d4e6c7; color:#2f5a2a; } .vt.no { background:#f2c9c3; color:#8a251a; }
+button.danger { background:#b3382c; color:#fff; border-color:#7c231b; }
+.toast { position:relative; background:#fffdf4; border:2px solid #b9a877; border-radius:16px; padding:12px 18px; box-shadow:0 12px 40px rgba(0,0,0,.25); max-width:min(92vw,520px); text-align:center; animation:tin .35s ease-out; margin:0 auto; transition:opacity .4s; pointer-events:none; }
+.toast h3 { margin:0 0 4px; font-size:1.2rem; } .toast .voteGrid { justify-content:center; }
+.toast.out { opacity:0; }
+@keyframes tin { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:translateY(0); } }
+#toastWrap { position:fixed; left:0; right:0; top:64px; z-index:70; display:flex; flex-direction:column; gap:8px; padding:0 10px; pointer-events:none; }
+.roleChip { display:inline-block; font-size:.75rem; font-weight:700; border-radius:99px; padding:3px 9px; background:#efe6cf; }
+.roleChip.pigs { background:#b3382c; color:#fff; } .roleChip.Loyal { background:#4f7a4a; color:#fff; }
+.revGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; text-align:left; margin:12px 0; }
+.revRow { background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px; display:flex; gap:10px; align-items:center; }
+.revRow.win { border-color:#4f7a4a; box-shadow:0 0 0 3px rgba(79,122,74,.25); }
+.revRow .av { width:46px; height:46px; flex:0 0 46px; } .revRow .av svg { width:100%; height:100%; }
+.evList { text-align:left; font-size:.85rem; color:var(--muted); margin:8px 0; max-height:30vh; overflow:auto; }
+.noteList { text-align:left; margin:8px 0 0; padding:0; list-style:none; }
+
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- MENU -->
+<div class="screen" id="menuScreen">
+  <div class="menuGrid">
+    <div class="hero">
+      <span class="pill">Missions · 5–10 players</span>
+      <h1>Rebellion on the Farm</h1>
+      <p>The farm has five big jobs to do, and some of the animals have secretly sided with the pigs. Pick teams, vote on them, and send them off. Each team member secretly helps… or sabotages. Who can you trust?</p>
+      <div class="row">
+        <span class="pill">Rooms with a 4-letter code</span><span class="pill">No sign-up</span><span class="pill">Try it solo with computer animals</span>
+      </div>
+      <div class="heroCards" id="heroCards"></div>
+    </div>
+    <div class="panel stack">
+      <div>
+        <label class="lbl" for="nameInput">Your name</label>
+        <input type="text" id="nameInput" maxlength="12" autocomplete="off" placeholder="Your name">
+      </div>
+      <button class="primary" id="createBtn">＋ Create a room</button>
+      <div class="divider">or join a friend</div>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="text" id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ROOM CODE" style="text-transform:uppercase; letter-spacing:.25em; text-align:center">
+        <button id="joinBtn">Join</button>
+      </div>
+      <div class="statusMsg" id="menuStatus"></div>
+      <div class="divider">practice</div>
+      <button id="practiceBtn">Practise with 4 computer animals (5 players)</button>
+      <button class="ghost" id="rulesBtn">How to play</button>
+    </div>
+  </div>
+  <div class="footer">Characters and story from Animal Farm by George Orwell, used for a classroom game. The mechanics follow a well-known team-mission social deduction game; all names, rules text and art here are our own.</div>
+</div>
+
+<!-- LOBBY -->
+<div class="screen hidden" id="lobbyScreen">
+  <div class="topbar"><h2>Waiting room</h2><div class="row"><button class="small" id="lobbyRulesBtn">How to play</button><button class="small" id="leaveBtn">Leave room</button></div></div>
+  <div class="lobbyGrid">
+    <div class="panel">
+      <label class="lbl">Room code</label>
+      <div class="codeBig" id="lobbyCode">----</div>
+      <div class="row" style="justify-content:center"><button class="small" id="copyLinkBtn">Copy invite link</button></div>
+      <p style="text-align:center;color:var(--muted);font-size:.9rem">Friends choose “Join”, then type this code (or open your invite link).</p>
+      <div id="lobbyNote" class="statusMsg" style="text-align:center"></div>
+    </div>
+    <div class="panel">
+      <label class="lbl">Seats (5 to 10 players)</label>
+      <div id="seatList"></div>
+      <div class="row" style="margin-top:12px" id="hostControls">
+        <button class="small" id="addBotBtn">＋ Add a computer animal</button>
+      </div>
+            <p id="roleNote" style="color:var(--muted);font-size:.85rem;margin:10px 0 0"></p>
+      <div style="margin-top:16px">
+        <button class="primary" id="startBtn" style="width:100%">Start the game</button>
+        <div id="waitHost" class="hidden" style="text-align:center;color:var(--muted);padding:10px">Waiting for the host to start…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="screen hidden" id="tableScreen">
+  <div class="topbar">
+    <h2>Rebellion on the Farm</h2>
+    <div class="row">
+      <span class="badge" id="phaseBadge"></span>
+      <button class="small" id="tableRulesBtn">How to play</button>
+      <button class="small" id="tableLeaveBtn">Leave</button>
+    </div>
+  </div>
+  <div class="stage panel" id="stage"></div>
+  <div class="seats" id="seats"></div>
+  <div class="tableLower">
+    <div class="me panel" id="mePanel">
+      <div id="actionPanel"></div>
+    </div>
+    <div class="side">
+      <div class="rolePanel panel" id="rolePanel"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<button id="muteBtn" class="muteBtn" aria-label="Toggle sound">🔊</button>
+<div id="fxLayer"></div>
+<div id="overlayRoot"></div>
+
+<script>
+/* =========================================================
+   RULES ENGINE — "Rebellion on the Farm" (Animal Farm edition)
+   A team-mission game for 5-10 players. Pure logic, no DOM.
+   Rules text is our own wording.
+   ========================================================= */
+const SPY_COUNT = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
+const TEAM_SIZES = {
+  5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4],
+  8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5]
+};
+const MISSION_NAMES = ['Sow the Fields', 'Rebuild the Windmill', 'Bring in the Hay', 'Mend the Barn Roof', 'Guard the Gate'];
+function sabotageNeeded(n, mi) { return (n >= 7 && mi === 3) ? 2 : 1; }
+
+function shuffleInPlace(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function byId(G, id) { return G.players.find(p => p.id === id); }
+
+function newGame(players, rng) {
+  const n = players.length;
+  if (n < 5 || n > 10) throw new Error('Need 5-10 players');
+  const roles = [];
+  for (let i = 0; i < n; i++) roles.push(i < SPY_COUNT[n] ? 'pig' : 'loyal');
+  shuffleInPlace(roles, rng);
+  const av = shuffleInPlace([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
+  return {
+    rng, n, sizes: TEAM_SIZES[n].slice(),
+    players: players.map((p, i) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: av[i], role: roles[i] })),
+    leader: Math.floor(rng() * n), mission: 0, results: [], rejects: 0,
+    phase: 'team', team: [], votes: {}, cards: {}, lastVote: null, lastMission: null,
+    history: [], log: [], winner: null, reason: '', deadline: 0, seq: 0
+  };
+}
+function leaderId(G) { return G.players[G.leader].id; }
+function teamSize(G) { return G.sizes[G.mission]; }
+function wins(G) { return { good: G.results.filter(r => r.success).length, bad: G.results.filter(r => !r.success).length }; }
+function pushLog(G, t) { G.log.push(t); if (G.log.length > 40) G.log.shift(); }
+
+function proposeTeam(G, pid, ids) {
+  if (G.phase !== 'team') return { ok: false, error: 'Not picking a team' };
+  if (pid !== leaderId(G)) return { ok: false, error: 'Only the leader picks' };
+  if (!Array.isArray(ids)) return { ok: false, error: 'Bad team' };
+  const uniq = Array.from(new Set(ids));
+  if (uniq.length !== teamSize(G) || uniq.length !== ids.length) return { ok: false, error: 'Pick exactly ' + teamSize(G) };
+  if (!uniq.every(id => byId(G, id))) return { ok: false, error: 'Unknown animal' };
+  G.team = uniq; G.votes = {}; G.phase = 'vote';
+  pushLog(G, byId(G, pid).name + ' proposes: ' + uniq.map(id => byId(G, id).name).join(', ') + '.');
+  return { ok: true };
+}
+function castVote(G, pid, v) {
+  if (G.phase !== 'vote') return { ok: false, error: 'Not voting' };
+  if (!byId(G, pid)) return { ok: false };
+  if (G.votes[pid]) return { ok: false, error: 'Already voted' };
+  if (v !== 'y' && v !== 'n') return { ok: false, error: 'Bad vote' };
+  G.votes[pid] = v;
+  if (G.players.every(p => G.votes[p.id])) resolveVote(G);
+  return { ok: true };
+}
+function forceVotes(G) {
+  if (G.phase !== 'vote') return;
+  G.players.forEach(p => { if (!G.votes[p.id]) G.votes[p.id] = G.rng() < 0.5 ? 'y' : 'n'; });
+  resolveVote(G);
+}
+function nextLeader(G) { G.leader = (G.leader + 1) % G.n; }
+function resolveVote(G) {
+  const yes = G.players.filter(p => G.votes[p.id] === 'y').length;
+  const approved = yes * 2 > G.n;
+  G.seq++;
+  G.lastVote = { seq: G.seq, mission: G.mission, leader: leaderId(G), team: G.team.slice(), votes: Object.assign({}, G.votes), approved: approved, yes: yes, no: G.n - yes, rejects: approved ? G.rejects : G.rejects + 1 };
+  G.history.push({ type: 'vote', mission: G.mission, leader: leaderId(G), team: G.team.slice(), approved: approved, votes: Object.assign({}, G.votes) });
+  if (approved) {
+    pushLog(G, 'Team approved (' + yes + ' to ' + (G.n - yes) + ').');
+    G.phase = 'mission'; G.cards = {};
+  } else {
+    G.rejects++;
+    pushLog(G, 'Team rejected (' + yes + ' to ' + (G.n - yes) + '). Rejections in a row: ' + G.rejects + '.');
+    if (G.rejects >= 5) { end(G, 'pigs', 'Five teams in a row were rejected. The farm falls into chaos!'); return; }
+    nextLeader(G); G.team = []; G.phase = 'team';
+  }
+}
+function submitCard(G, pid, card) {
+  if (G.phase !== 'mission') return { ok: false, error: 'No mission underway' };
+  if (!G.team.includes(pid)) return { ok: false, error: 'Not on the team' };
+  if (G.cards[pid]) return { ok: false, error: 'Already chosen' };
+  if (card !== 'success' && card !== 'sabotage') return { ok: false, error: 'Bad card' };
+  const p = byId(G, pid);
+  G.cards[pid] = (p.role === 'loyal') ? 'success' : card;   // loyal animals can only help
+  if (G.team.every(id => G.cards[id])) resolveMission(G);
+  return { ok: true };
+}
+function forceCards(G) {
+  if (G.phase !== 'mission') return;
+  G.team.forEach(id => { if (!G.cards[id]) G.cards[id] = byId(G, id).role === 'pig' ? (G.rng() < 0.5 ? 'sabotage' : 'success') : 'success'; });
+  resolveMission(G);
+}
+function resolveMission(G) {
+  const fails = G.team.filter(id => G.cards[id] === 'sabotage').length;
+  const need = sabotageNeeded(G.n, G.mission);
+  const success = fails < need;
+  G.seq++;
+  G.lastMission = { seq: G.seq, mission: G.mission, team: G.team.slice(), fails: fails, need: need, success: success };
+  G.results.push({ mission: G.mission, success: success, fails: fails, team: G.team.slice() });
+  G.history.push({ type: 'mission', mission: G.mission, success: success, fails: fails, team: G.team.slice() });
+  pushLog(G, MISSION_NAMES[G.mission] + (success ? ' succeeded' : ' was sabotaged') + (fails ? ' (' + fails + ' sabotage' + (fails > 1 ? 's' : '') + ')' : '') + '.');
+  const w = wins(G);
+  if (w.good >= 3) { end(G, 'loyal', 'Three missions succeeded. The farm is saved!'); return; }
+  if (w.bad >= 3) { end(G, 'pigs', 'Three missions were sabotaged. The pigs take over!'); return; }
+  G.mission++; G.rejects = 0; nextLeader(G); G.team = []; G.votes = {}; G.cards = {}; G.phase = 'team';
+}
+function end(G, winner, reason) { G.phase = 'end'; G.winner = winner; G.reason = reason; G.deadline = 0; }
+
+/* ---------- what each player may see ---------- */
+function viewFor(G, pid, now) {
+  const me = byId(G, pid);
+  const pigs = G.players.filter(p => p.role === 'pig').map(p => p.id);
+  const iAmPig = !!me && me.role === 'pig';
+  const onTeam = G.phase === 'mission' && G.team.includes(pid);
+  const v = {
+    n: G.n, phase: G.phase, meId: pid, myRole: me ? me.role : null,
+    friends: iAmPig ? pigs.filter(id => id !== pid) : [],
+    leader: leaderId(G), mission: G.mission, sizes: G.sizes.slice(), need: sabotageNeeded(G.n, G.mission), teamSize: teamSize(G),
+    results: G.results.map(r => ({ mission: r.mission, success: r.success, fails: r.fails, team: r.team.slice() })),
+    rejects: G.rejects, team: G.team.slice(),
+    players: G.players.map(p => ({ id: p.id, name: p.name, bot: p.bot, avatar: p.avatar, voted: G.phase === 'vote' ? !!G.votes[p.id] : false, chose: G.phase === 'mission' ? !!G.cards[p.id] : false })),
+    myVote: G.phase === 'vote' ? (G.votes[pid] || null) : null,
+    myTurnCard: onTeam ? !G.cards[pid] : false,
+    lastVote: G.lastVote, lastMission: G.lastMission ? { seq: G.lastMission.seq, mission: G.lastMission.mission, team: G.lastMission.team.slice(), fails: G.lastMission.fails, need: G.lastMission.need, success: G.lastMission.success } : null,
+    log: G.log.slice(-8), msLeft: G.deadline ? Math.max(0, G.deadline - (now || Date.now())) : 0,
+    reveal: null
+  };
+  if (G.phase === 'end') v.reveal = { roles: G.players.map(p => ({ id: p.id, role: p.role })), winner: G.winner, reason: G.reason, history: G.history.slice() };
+  return v;
+}
+
+/* ---------- simple computer-controlled animals (use only what a player could know) ---------- */
+function suspicion(G, id) {                        // public history only: how often someone was on a sabotaged mission
+  let s = 0; G.results.forEach(r => { if (!r.success && r.team.includes(id)) s += (1 / r.team.length) * 3; });
+  return s;
+}
+function botAction(G, id) {
+  const rng = G.rng, me = byId(G, id), pick = a => a[Math.floor(rng() * a.length)];
+  const isPig = me.role === 'pig';
+  const friends = G.players.filter(p => p.role === 'pig' && p.id !== id).map(p => p.id);
+  if (G.phase === 'team') {
+    if (id !== leaderId(G)) return null;
+    const size = teamSize(G), team = [id];
+    const others = G.players.filter(p => p.id !== id).map(p => p.id);
+    if (isPig) {
+      const w = wins(G);
+      const addFriend = friends.length && size >= 3 && (rng() < 0.5 || w.good === 2);
+      const pool = others.filter(x => !friends.includes(x));
+      shuffleInPlace(pool, rng);
+      if (addFriend) team.push(pick(friends));
+      while (team.length < size) team.push(pool.pop() || pick(others.filter(x => !team.includes(x))));
+    } else {
+      const ranked = others.slice(); shuffleInPlace(ranked, rng); ranked.sort((a, b) => suspicion(G, a) - suspicion(G, b));
+      let i = 0; while (team.length < size) team.push(ranked[i++]);
+    }
+    return { kind: 'team', ids: Array.from(new Set(team)).slice(0, size) };
+  }
+  if (G.phase === 'vote') {
+    if (G.votes[id]) return null;
+    const onIt = G.team.includes(id), pigOn = G.team.some(t => byId(G, t).role === 'pig');
+    let yes;
+    if (!isPig) {
+      if (G.rejects >= 4) yes = true;
+      else { const worst = Math.max.apply(null, G.team.map(t => suspicion(G, t))); yes = worst < 2 ? (onIt ? rng() < 0.9 : rng() < 0.75) : rng() < 0.2; }
+    } else {
+      const w = wins(G);
+      yes = pigOn ? (rng() < 0.8) : (G.rejects >= 3 ? rng() < 0.5 : rng() < 0.45);
+      if (!pigOn && w.good === 2 && rng() < 0.6) yes = false;
+    }
+    return { kind: 'vote', vote: yes ? 'y' : 'n' };
+  }
+  if (G.phase === 'mission') {
+    if (!G.team.includes(id) || G.cards[id]) return null;
+    if (!isPig) return { kind: 'card', card: 'success' };
+    const w = wins(G), need = sabotageNeeded(G.n, G.mission);
+    const pigsOn = G.team.filter(t => byId(G, t).role === 'pig').length;
+    let sab = rng() < 0.3;
+    if (w.bad === 2 || w.good === 2) sab = true;
+    if (need === 2 && pigsOn < 2) sab = false;
+    if (pigsOn > need && need === 1 && rng() < 0.5) sab = (G.team.filter(t => byId(G, t).role === 'pig')[0] === id);
+    return { kind: 'card', card: sab ? 'sabotage' : 'success' };
+  }
+  return null;
+}
+function applyAction(G, pid, a) {
+  switch (a.kind) {
+    case 'team': return proposeTeam(G, pid, a.ids);
+    case 'vote': return castVote(G, pid, a.vote);
+    case 'card': return submitCard(G, pid, a.card);
+  }
+  return { ok: false, error: 'Unknown action' };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { newGame, proposeTeam, castVote, forceVotes, submitCard, forceCards, viewFor, botAction, applyAction, leaderId, teamSize, sabotageNeeded, SPY_COUNT, TEAM_SIZES, byId, wins };
+
+</script>
+<script>
+/* =========================================================
+   ART — hand-built SVG portraits for each card type.
+   All original drawings (simple flat style), nothing traced
+   from any published artwork.
+   ========================================================= */
+const INK = '#2b2420';
+function S(w) { return 'stroke="' + INK + '" stroke-width="' + (w || 2.4) + '" stroke-linejoin="round" stroke-linecap="round"'; }
+function G(x, y, s, inner) { return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' + inner + '</g>'; }
+function eye(x, y, r) { r = r || 3.4; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.35) + '" cy="' + (y - r * 0.4) + '" r="' + (r * 0.35) + '" fill="#fff"/>'; }
+
+/* ---- pigs ---- */
+function pigHead(o) {
+  o = o || {};
+  const skin = o.skin || '#f0b6b0', ear = o.ear || '#e59a98', snout = o.snout || '#f6cfc9';
+  let s = '';
+  s += '<path d="M-28,-14 L-40,-42 L-10,-30 Z" fill="' + ear + '" ' + S() + '/>';
+  s += '<path d="M28,-14 L40,-42 L10,-30 Z" fill="' + ear + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="0" rx="34" ry="31" fill="' + skin + '" ' + S() + '/>';
+  if (o.patch) s += '<path d="M-6,-30 Q0,-14 -4,2 L4,2 Q0,-14 6,-30 Z" fill="' + o.patch + '"/>';
+  if (o.cheekTufts) {
+    s += '<path d="M-33,2 Q-46,6 -42,16 Q-36,12 -31,12 Z" fill="' + o.cheekTufts + '" ' + S(1.8) + '/>';
+    s += '<path d="M33,2 Q46,6 42,16 Q36,12 31,12 Z" fill="' + o.cheekTufts + '" ' + S(1.8) + '/>';
+  }
+  s += '<ellipse cx="0" cy="12" rx="17" ry="12" fill="' + snout + '" ' + S() + '/>';
+  s += '<ellipse cx="-6" cy="12" rx="2.4" ry="3.4" fill="' + INK + '"/><ellipse cx="6" cy="12" rx="2.4" ry="3.4" fill="' + INK + '"/>';
+  if (o.tusks) {
+    s += '<path d="M-14,20 Q-20,28 -14,32 Q-12,26 -10,21 Z" fill="#fbf6e6" ' + S(1.6) + '/>';
+    s += '<path d="M14,20 Q20,28 14,32 Q12,26 10,21 Z" fill="#fbf6e6" ' + S(1.6) + '/>';
+  }
+  s += eye(-14, -6, o.eyeR || 3.4) + eye(14, -6, o.eyeR || 3.4);
+  if (o.brows === 'stern') s += '<path d="M-22,-16 L-8,-11" ' + S(3) + ' fill="none"/><path d="M22,-16 L8,-11" ' + S(3) + ' fill="none"/>';
+  if (o.brows === 'bushy') s += '<ellipse cx="-14" cy="-14" rx="10" ry="4.5" fill="#f4f1ea" ' + S(1.6) + ' transform="rotate(-8 -14 -14)"/><ellipse cx="14" cy="-14" rx="10" ry="4.5" fill="#f4f1ea" ' + S(1.6) + ' transform="rotate(8 14 -14)"/>';
+  if (o.brows === 'soft') s += '<path d="M-21,-14 Q-14,-18 -7,-14" ' + S(2) + ' fill="none"/><path d="M21,-14 Q14,-18 7,-14" ' + S(2) + ' fill="none"/>';
+  if (o.smile) s += '<path d="M-10,22 Q0,30 10,22" ' + S(2.2) + ' fill="none"/>';
+  if (o.beard) s += '<path d="M-14,26 Q0,48 14,26 Q0,34 -14,26 Z" fill="' + o.beard + '" ' + S(1.8) + '/>';
+  return s;
+}
+function medal(x, y) {
+  return '<g transform="translate(' + x + ',' + y + ')"><path d="M-7,-14 L0,6 L7,-14 Z" fill="#3f7a4a" ' + S(1.8) + '/><circle cx="0" cy="8" r="7" fill="#e7b93c" ' + S(1.8) + '/><path d="M0,3.5 L1.6,7 L5.2,7.3 L2.5,9.6 L3.4,13 L0,11 L-3.4,13 L-2.5,9.6 L-5.2,7.3 L-1.6,7 Z" fill="#fff4c9"/></g>';
+}
+const PIGS = {
+  napoleon: () => pigHead({ skin: '#3d3638', ear: '#2b2527', snout: '#8c6d6f', tusks: true, brows: 'stern', patch: '#e9e4da', eyeR: 3.2 }) + medal(0, 40),
+  major:    () => pigHead({ skin: '#e9c2bd', ear: '#d9a8a5', snout: '#f3d6d1', brows: 'bushy', beard: '#f4f1ea', tusks: false }),
+  squealer: () => pigHead({ skin: '#f3b4ae', ear: '#e49893', snout: '#f8d0ca', smile: true, brows: 'soft', eyeR: 2.6 }),
+  minimus:  () => pigHead({ skin: '#eeb0ab', ear: '#df9490', snout: '#f6cdc8', smile: false, brows: 'soft' }) +
+            '<g transform="translate(30,-4) rotate(18)"><path d="M0,0 Q4,-16 16,-30 Q12,-14 5,2 Z" fill="#f7f2e4" ' + S(1.6) + '/><path d="M0,0 L-2,7 L5,4 Z" fill="' + INK + '"/></g>',
+  snowball: () => pigHead({ skin: '#f7ddd8', ear: '#eabbb5', snout: '#fbe6e1', brows: 'soft', smile: true }) +
+            '<path d="M-48,-34 L-26,-40 L-24,-24 L-46,-18 Z" fill="#f4f0e2" ' + S(1.6) + '/><path d="M-43,-32 L-30,-35 M-43,-27 L-29,-30" ' + S(1.2) + ' fill="none"/>'
+};
+
+/* ---- horses, donkey, goat ---- */
+function horseHead(o) {
+  const coat = o.coat, muzzle = o.muzzle || '#d8c3a6', mane = o.mane || '#2b2420';
+  let s = '';
+  s += '<path d="M-17,-42 L-27,-66 L-5,-50 Z" fill="' + coat + '" ' + S() + '/><path d="M17,-42 L27,-66 L5,-50 Z" fill="' + coat + '" ' + S() + '/>';
+  s += '<path d="M-18,-48 Q0,-72 18,-48 Q10,-40 0,-42 Q-10,-40 -18,-48 Z" fill="' + mane + '" ' + S(2) + '/>';
+  s += '<path d="M-22,-44 Q-30,0 -19,34 Q0,46 19,34 Q30,0 22,-44 Q0,-54 -22,-44 Z" fill="' + coat + '" ' + S() + '/>';
+  if (o.blaze) s += '<path d="M-5,-46 Q0,-18 -3,22 L3,22 Q0,-18 5,-46 Z" fill="' + o.blaze + '"/>';
+  s += '<ellipse cx="0" cy="30" rx="17" ry="12" fill="' + muzzle + '" ' + S() + '/>';
+  s += '<ellipse cx="-7" cy="31" rx="2.6" ry="3.4" fill="' + INK + '"/><ellipse cx="7" cy="31" rx="2.6" ry="3.4" fill="' + INK + '"/>';
+  s += eye(-17, -14, 3.6) + eye(17, -14, 3.6);
+  if (o.ribbon) s += '<g transform="translate(14,-52)"><path d="M0,0 L-14,-8 L-14,8 Z" fill="' + o.ribbon + '" ' + S(1.8) + '/><path d="M0,0 L14,-8 L14,8 Z" fill="' + o.ribbon + '" ' + S(1.8) + '/><circle r="3.5" fill="' + o.ribbon + '" ' + S(1.8) + '/></g>';
+  return s;
+}
+function donkeyHead() {
+  let s = '';
+  s += '<ellipse cx="-22" cy="-44" rx="9" ry="28" fill="#8d8a86" ' + S() + ' transform="rotate(-18 -22 -44)"/><ellipse cx="-22" cy="-44" rx="4.5" ry="20" fill="#e4b8b0" transform="rotate(-18 -22 -44)"/>';
+  s += '<ellipse cx="22" cy="-44" rx="9" ry="28" fill="#8d8a86" ' + S() + ' transform="rotate(18 22 -44)"/><ellipse cx="22" cy="-44" rx="4.5" ry="20" fill="#e4b8b0" transform="rotate(18 22 -44)"/>';
+  s += '<path d="M-24,-30 Q-30,4 -19,34 Q0,46 19,34 Q30,4 24,-30 Q0,-42 -24,-30 Z" fill="#8d8a86" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="28" rx="18" ry="13" fill="#efe7da" ' + S() + '/>';
+  s += '<ellipse cx="-7" cy="29" rx="2.6" ry="3.4" fill="' + INK + '"/><ellipse cx="7" cy="29" rx="2.6" ry="3.4" fill="' + INK + '"/>';
+  // sleepy, knowing eyes
+  s += '<path d="M-23,-10 Q-17,-16 -11,-10 Z" fill="#fff" ' + S(1.8) + '/><circle cx="-17" cy="-11" r="2.2" fill="' + INK + '"/>';
+  s += '<path d="M23,-10 Q17,-16 11,-10 Z" fill="#fff" ' + S(1.8) + '/><circle cx="17" cy="-11" r="2.2" fill="' + INK + '"/>';
+  s += '<path d="M-24,-12 L-10,-12 M24,-12 L10,-12" ' + S(2.4) + ' fill="none"/>';
+  return s;
+}
+function goatHead() {
+  let s = '';
+  s += '<path d="M-14,-34 Q-24,-58 -36,-52 Q-30,-40 -22,-28 Z" fill="#d6b45a" ' + S(1.8) + '/><path d="M14,-34 Q24,-58 36,-52 Q30,-40 22,-28 Z" fill="#d6b45a" ' + S(1.8) + '/>';
+  s += '<ellipse cx="-36" cy="-8" rx="13" ry="6" fill="#f2eee6" ' + S() + ' transform="rotate(20 -36 -8)"/><ellipse cx="36" cy="-8" rx="13" ry="6" fill="#f2eee6" ' + S() + ' transform="rotate(-20 36 -8)"/>';
+  s += '<path d="M-23,-30 Q-27,6 -16,30 Q0,40 16,30 Q27,6 23,-30 Q0,-40 -23,-30 Z" fill="#f2eee6" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="24" rx="14" ry="10" fill="#f8f4ec" ' + S() + '/>';
+  s += '<ellipse cx="-5" cy="23" rx="2.2" ry="3" fill="' + INK + '"/><ellipse cx="5" cy="23" rx="2.2" ry="3" fill="' + INK + '"/>';
+  s += '<ellipse cx="-13" cy="-8" rx="6" ry="4.6" fill="#e9c75a" ' + S(1.6) + '/><rect x="-14.5" y="-11" width="3" height="6" fill="' + INK + '"/>';
+  s += '<ellipse cx="13" cy="-8" rx="6" ry="4.6" fill="#e9c75a" ' + S(1.6) + '/><rect x="11.5" y="-11" width="3" height="6" fill="' + INK + '"/>';
+  s += '<path d="M-7,34 Q0,60 7,34 Q0,42 -7,34 Z" fill="#f2eee6" ' + S(1.8) + '/>';
+  return s;
+}
+
+/* ---- sheep, dogs, raven, humans ---- */
+function sheepHead() {
+  let s = '';
+  const wool = [[-30, -22], [-12, -34], [12, -34], [30, -22], [-38, -2], [38, -2], [-30, 18], [30, 18], [0, -26], [-22, -8], [22, -8]];
+  wool.forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="16" fill="#f6f1e4" ' + S(2) + '/>'; });
+  s += '<ellipse cx="-24" cy="2" rx="12" ry="6" fill="#3d3532" ' + S(1.8) + ' transform="rotate(25 -24 2)"/><ellipse cx="24" cy="2" rx="12" ry="6" fill="#3d3532" ' + S(1.8) + ' transform="rotate(-25 24 2)"/>';
+  s += '<path d="M-17,-14 Q-20,22 0,34 Q20,22 17,-14 Q0,-24 -17,-14 Z" fill="#4a403b" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="22" rx="8" ry="5.5" fill="#6b5d56"/><ellipse cx="-3" cy="22" rx="1.4" ry="1.8" fill="' + INK + '"/><ellipse cx="3" cy="22" rx="1.4" ry="1.8" fill="' + INK + '"/>';
+  s += '<circle cx="-8" cy="-2" r="4.4" fill="#fff"/><circle cx="8" cy="-2" r="4.4" fill="#fff"/><circle cx="-8" cy="-1.5" r="2.2" fill="' + INK + '"/><circle cx="8" cy="-1.5" r="2.2" fill="' + INK + '"/>';
+  return s;
+}
+function dogHead(o) {
+  let s = '';
+  s += '<ellipse cx="-27" cy="-4" rx="11" ry="22" fill="' + o.ear + '" ' + S() + ' transform="rotate(14 -27 -4)"/><ellipse cx="27" cy="-4" rx="11" ry="22" fill="' + o.ear + '" ' + S() + ' transform="rotate(-14 27 -4)"/>';
+  s += '<ellipse cx="0" cy="0" rx="25" ry="24" fill="' + o.coat + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="14" rx="14" ry="11" fill="' + o.muzzle + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="8" rx="5.5" ry="4" fill="' + INK + '"/>';
+  s += '<path d="M0,12 L0,18 M-6,19 Q0,24 6,19" ' + S(1.8) + ' fill="none"/>';
+  s += eye(-11, -6, 3.2) + eye(11, -6, 3.2);
+  s += '<path d="M-17,-13 L-6,-9 M17,-13 L6,-9" ' + S(2.6) + ' fill="none"/>'; // fierce brows
+  // spiked collar
+  s += '<path d="M-22,24 Q0,36 22,24 L22,31 Q0,43 -22,31 Z" fill="#4a3a30" ' + S(1.8) + '/>';
+  [-15, -7.5, 0, 7.5, 15].forEach((x, i) => { const y = 34 + (i === 2 ? 3 : (i % 2 ? 0.5 : -0.5)); s += '<path d="M' + (x - 2.4) + ',' + (y - 2) + ' L' + x + ',' + (y + 6) + ' L' + (x + 2.4) + ',' + (y - 2) + ' Z" fill="#d9d4c8" ' + S(1) + '/>'; });
+  return s;
+}
+function ravenHead() {
+  let s = '';
+  s += '<path d="M-26,-22 Q-36,-44 -12,-36 Z" fill="#26222a" ' + S(1.6) + '/><path d="M26,-22 Q36,-44 12,-36 Z" fill="#26222a" ' + S(1.6) + '/>';
+  s += '<ellipse cx="0" cy="0" rx="30" ry="29" fill="#2c2833" ' + S() + '/>';
+  s += '<path d="M-14,-2 Q-6,-14 0,-18 Q6,-14 14,-2 L8,10 Q0,50 0,52 Q0,50 -8,10 Z" fill="#8b6f3c" ' + S() + '/>';
+  s += '<path d="M0,-12 L0,30" ' + S(1.4) + ' fill="none"/>';
+  s += '<circle cx="-16" cy="-8" r="5.2" fill="#e9dca8" ' + S(1.6) + '/><circle cx="16" cy="-8" r="5.2" fill="#e9dca8" ' + S(1.6) + '/><circle cx="-16" cy="-8" r="2.6" fill="' + INK + '"/><circle cx="16" cy="-8" r="2.6" fill="' + INK + '"/>';
+  s += '<path d="M-20,-26 Q-4,-34 0,-28 Q4,-34 20,-26" stroke="#5a5463" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  return s;
+}
+function manHead(o) {
+  let s = '';
+  s += '<ellipse cx="0" cy="2" rx="27" ry="30" fill="' + (o.skin || '#e8b08a') + '" ' + S() + '/>';
+  if (o.hat === 'jones') {
+    s += '<path d="M-27,-4 Q-26,-14 0,-14 Q26,-14 27,-4 Q0,-8 -27,-4 Z" fill="#8a6a45" ' + S() + '/>';
+    s += '<path d="M-17,-12 Q-18,-44 0,-46 Q18,-44 17,-12 Q0,-8 -17,-12 Z" fill="#9b7a50" ' + S() + '/>';
+    s += '<path d="M-17,-16 Q0,-11 17,-16" ' + S(3) + ' fill="none" stroke="#5a4129"/>';
+  } else if (o.hat === 'bowler') {
+    s += '<path d="M-34,-8 Q0,-4 34,-8 Q30,-14 0,-14 Q-30,-14 -34,-8 Z" fill="#26222a" ' + S() + '/>';
+    s += '<path d="M-22,-10 Q-22,-46 0,-46 Q22,-46 22,-10 Q0,-6 -22,-10 Z" fill="#332e37" ' + S() + '/>';
+  }
+  s += eye(-10, -2, 3) + eye(10, -2, 3);
+  s += '<path d="M-17,-9 L-6,-7 M17,-9 L6,-7" ' + S(2.2) + ' fill="none"/>';
+  s += '<ellipse cx="0" cy="8" rx="6.5" ry="6" fill="' + (o.nose || '#d77b6a') + '" ' + S(1.8) + '/>';
+  if (o.beard) s += '<path d="M-27,6 Q-30,44 0,48 Q30,44 27,6 Q22,26 0,24 Q-22,26 -27,6 Z" fill="' + o.beard + '" ' + S(2) + '/>';
+  if (o.stache) s += '<path d="M-17,18 Q-8,10 0,16 Q8,10 17,18 Q8,22 0,20 Q-8,22 -17,18 Z" fill="' + o.stache + '" ' + S(1.8) + '/>';
+  if (o.tie) s += '<path d="M-6,32 L6,32 L9,50 L0,56 L-9,50 Z" fill="#a63a2a" ' + S(1.8) + '/>';
+  return s;
+}
+
+/* ---- composed portraits (viewBox 0 0 200 140) ---- */
+function burst(color) {
+  let s = '<g opacity="0.22">';
+  for (let i = 0; i < 14; i++) {
+    const a1 = (i * 360 / 14) * Math.PI / 180, a2 = ((i + 0.5) * 360 / 14) * Math.PI / 180;
+    s += '<path d="M100,150 L' + (100 + 300 * Math.cos(a1)).toFixed(1) + ',' + (150 + 300 * Math.sin(a1)).toFixed(1) + ' L' + (100 + 300 * Math.cos(a2)).toFixed(1) + ',' + (150 + 300 * Math.sin(a2)).toFixed(1) + ' Z" fill="' + color + '"/>';
+  }
+  return s + '</g>';
+}
+function portrait(bg, rays, body) {
+  return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="200" height="140" fill="' + bg + '"/>' + burst(rays) +
+         '<rect x="0" y="118" width="200" height="22" fill="rgba(43,36,32,0.16)"/>' + body + '</svg>';
+}
+function single(inner) { return G(100, 70, 1.05, inner); }
+function pair(a, b) { return G(58, 76, 0.8, a) + G(142, 78, 0.8, b); }
+
+const ART = {
+  spy:        portrait('#b8b5a2', '#ffffff', pair(ravenHead(), horseHead({ coat: '#f2ede2', muzzle: '#e8ddc9', mane: '#e8e2d2', ribbon: '#c0392b' }))),
+  guard:      portrait('#c9d8ad', '#ffffff', G(52, 84, 0.62, sheepHead()) + G(148, 84, 0.62, sheepHead()) + G(100, 72, 0.95, sheepHead())),
+  priest:     portrait('#e7d19f', '#ffffff', pair(donkeyHead(), goatHead())),
+  baron:      portrait('#e3b49b', '#ffffff', pair(horseHead({ coat: '#6a4a36', mane: '#241c18', blaze: '#f4efe6' }), horseHead({ coat: '#b98757', muzzle: '#e0c9a2', mane: '#5a3a24' }))),
+  handmaid:   portrait('#a9c2d6', '#ffffff', pair(dogHead({ coat: '#c58b4e', ear: '#5a3a22', muzzle: '#e6c79a' }), dogHead({ coat: '#3a3330', ear: '#241f1c', muzzle: '#b0865a' }))),
+  prince:     portrait('#edbcbb', '#ffffff', pair(PIGS.squealer(), PIGS.minimus())),
+  chancellor: portrait('#e5c670', '#ffffff', pair(PIGS.snowball(), manHead({ hat: 'bowler', skin: '#ecc3a2', stache: '#3a2f2a', tie: true, nose: '#e0907d' }))),
+  king:       portrait('#c7a8c6', '#ffffff', single(manHead({ hat: 'jones', beard: '#9a8d7c', nose: '#c9594a', skin: '#e0a47e' }))),
+  countess:   portrait('#d6c48a', '#ffffff', single(PIGS.major())),
+  princess:   portrait('#b94a3a', '#ffd9a0', single(PIGS.napoleon()))
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = { ART };
+
+</script>
+<script>
+/* ---- artwork for the secret-roles game (reuses the head builders from the Farm Letter art) ---- */
+const AV_BG = ['#c9d8ad', '#e3b49b', '#e7d19f', '#a9c2d6', '#c7a8c6', '#d6c48a', '#b8b5a2', '#b7cfc0', '#e8c3a0', '#cfd3e6'];
+const AV_HEADS = [
+  () => sheepHead(),
+  () => horseHead({ coat: '#6a4a36', mane: '#241c18', blaze: '#f4efe6' }),
+  () => horseHead({ coat: '#b98757', muzzle: '#e0c9a2', mane: '#5a3a24' }),
+  () => horseHead({ coat: '#9a9a9c', muzzle: '#cfcfd2', mane: '#6c6c70' }),
+  () => donkeyHead(),
+  () => goatHead(),
+  () => dogHead({ coat: '#c58b4e', ear: '#5a3a22', muzzle: '#e6c79a' }),
+  () => dogHead({ coat: '#3a3330', ear: '#241f1c', muzzle: '#b0865a' }),
+  () => ravenHead(),
+  () => dogHead({ coat: '#eadfcb', ear: '#b89d7a', muzzle: '#f6ecd9' })
+];
+function avatarSVG(i) {
+  i = ((i % 10) + 10) % 10;
+  return '<svg viewBox="-56 -56 112 112" xmlns="http://www.w3.org/2000/svg"><circle r="54" fill="' + AV_BG[i] + '" stroke="' + INK + '" stroke-width="3"/>' + G(0, 2, 0.95, AV_HEADS[i]()) + '</svg>';
+}
+
+</script>
+<script>
+const ROLE_ART = {
+  loyal: portrait('#c9d8ad', '#ffffff', G(52, 84, 0.62, sheepHead()) + G(148, 84, 0.62, sheepHead()) + G(100, 72, 0.95, sheepHead())),
+  pig: portrait('#e7a9a0', '#ffffff', single(pigHead({ skin: '#f3b4ae', ear: '#e49893', snout: '#f8d0ca', brows: 'stern', smile: true })))
+};
+
+</script>
+<script>
+/* =========================================================
+   SOUND — all synthesised in the browser (no audio files)
+   ========================================================= */
+const SFX = (function () {
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = false;
+  try { muted = localStorage.getItem('farmLetterMuted') === '1'; } catch (e) {}
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.8;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ctx = null; }
+  }
+  function ok() { return ctx && !muted && ctx.state !== 'closed'; }
+
+  // a voiced sound: source oscillator through formant filters, with pitch glide and vibrato
+  function voice(o) {
+    if (!ok()) return;
+    const t0 = ctx.currentTime + (o.at || 0), dur = o.dur;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || 'sawtooth';
+    osc.frequency.setValueAtTime(o.f0, t0);
+    (o.glide || []).forEach(g => osc.frequency.linearRampToValueAtTime(g[1], t0 + g[0] * dur));
+    if (o.vib) {
+      const l = ctx.createOscillator(), lg = ctx.createGain();
+      l.frequency.value = o.vib; lg.gain.value = o.vibDepth || 8;
+      l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + dur + 0.05);
+    }
+    const out = ctx.createGain();
+    const peak = o.gain || 0.4, a = o.attack || 0.02, r = o.release || 0.08;
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(peak, t0 + a);
+    out.gain.setValueAtTime(peak, t0 + Math.max(a, dur - r));
+    out.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    if (o.trem) {
+      const tg = ctx.createGain(); tg.gain.value = 1;
+      const l = ctx.createOscillator(), lg = ctx.createGain();
+      l.frequency.value = o.trem; lg.gain.value = o.tremDepth || 0.5;
+      l.connect(lg); lg.connect(tg.gain); l.start(t0); l.stop(t0 + dur + 0.05);
+      out.connect(tg); tg.connect(master);
+    } else out.connect(master);
+    (o.formants || [[800, 6, 1]]).forEach(f => {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f[0]; bp.Q.value = f[1];
+      const g = ctx.createGain(); g.gain.value = f[2];
+      osc.connect(bp); bp.connect(g); g.connect(out);
+    });
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function noise(o) {
+    if (!ok()) return;
+    const t0 = ctx.currentTime + (o.at || 0), dur = o.dur;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = o.ftype || 'bandpass';
+    f.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    f.Q.value = o.q || 1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(o.gain || 0.3, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.05);
+  }
+  function tone(freq, at, dur, gain, type) {
+    voice({ f0: freq, dur: dur, at: at, type: type || 'triangle', gain: gain || 0.25, attack: 0.01, release: dur * 0.7, formants: [[freq * 2, 0.7, 1], [freq, 0.7, 0.6]] });
+  }
+
+  /* ----- animals ----- */
+  function sheep(at) { // "baaa"
+    at = at || 0;
+    voice({ at: at, dur: 0.9, f0: 330, glide: [[0.1, 400], [0.6, 360], [1, 300]], vib: 28, vibDepth: 22, trem: 24, tremDepth: 0.45, gain: 0.5, attack: 0.05, release: 0.2, formants: [[900, 7, 1], [1500, 8, 0.7], [2600, 8, 0.3]] });
+  }
+  function donkey() { // hee-haw
+    voice({ dur: 0.55, f0: 520, glide: [[0.3, 760], [1, 600]], vib: 9, vibDepth: 18, gain: 0.42, attack: 0.04, release: 0.1, formants: [[1100, 5, 1], [2300, 6, 0.6]] });
+    voice({ at: 0.6, dur: 0.75, f0: 300, glide: [[0.5, 260], [1, 230]], vib: 12, vibDepth: 14, gain: 0.5, attack: 0.03, release: 0.12, formants: [[700, 5, 1], [1400, 6, 0.6]] });
+  }
+  function horse() { // whinny
+    voice({ dur: 1.2, f0: 500, glide: [[0.12, 1050], [0.45, 900], [0.75, 760], [1, 420]], vib: 22, vibDepth: 40, trem: 16, tremDepth: 0.35, gain: 0.4, attack: 0.04, release: 0.2, formants: [[1200, 5, 1], [2400, 6, 0.8]] });
+    noise({ dur: 0.9, f0: 2200, q: 0.8, gain: 0.08, attack: 0.1 });
+  }
+  function dogs() { // woof woof
+    [0, 0.34].forEach((t, i) => {
+      voice({ at: t, dur: 0.2, f0: i ? 360 : 300, glide: [[0.3, i ? 280 : 240], [1, 150]], gain: 0.7, attack: 0.008, release: 0.1, formants: [[600, 4, 1], [1200, 5, 0.8], [2200, 6, 0.3]] });
+      noise({ at: t, dur: 0.12, f0: 1600, q: 0.7, gain: 0.35, attack: 0.004 });
+    });
+    voice({ at: 0.7, dur: 0.22, f0: 380, glide: [[0.3, 300], [1, 160]], gain: 0.65, attack: 0.008, release: 0.1, formants: [[600, 4, 1], [1200, 5, 0.8]] });
+    noise({ at: 0.7, dur: 0.12, f0: 1600, q: 0.7, gain: 0.3, attack: 0.004 });
+  }
+  function oink() {
+    [0, 0.28].forEach(t => voice({ at: t, dur: 0.2, f0: 190, glide: [[0.2, 150], [1, 240]], vib: 40, vibDepth: 14, gain: 0.55, attack: 0.01, release: 0.06, formants: [[420, 8, 1], [1500, 9, 0.7], [2300, 8, 0.3]] }));
+    noise({ at: 0, dur: 0.12, f0: 1200, q: 1, gain: 0.1 });
+  }
+  function squeal() {
+    voice({ dur: 0.7, f0: 900, glide: [[0.2, 1500], [0.6, 1100], [1, 700]], vib: 30, vibDepth: 60, gain: 0.3, attack: 0.02, release: 0.15, formants: [[1800, 6, 1], [3000, 8, 0.5]] });
+  }
+  function grunt(deep) { // old boar
+    voice({ dur: 0.7, f0: deep ? 95 : 130, glide: [[0.3, deep ? 80 : 110], [1, deep ? 70 : 90]], vib: 34, vibDepth: 6, gain: 0.7, attack: 0.04, release: 0.2, formants: [[300, 6, 1], [900, 7, 0.6]] });
+    voice({ at: 0.55, dur: 0.6, f0: deep ? 85 : 110, glide: [[1, deep ? 65 : 80]], vib: 30, vibDepth: 5, gain: 0.6, attack: 0.04, release: 0.2, formants: [[280, 6, 1], [800, 7, 0.6]] });
+  }
+  function caw() {
+    [0, 0.32].forEach(t => {
+      voice({ at: t, dur: 0.26, f0: 700, glide: [[0.3, 820], [1, 480]], vib: 50, vibDepth: 40, gain: 0.35, attack: 0.01, release: 0.08, formants: [[1300, 4, 1], [2600, 5, 0.6]] });
+      noise({ at: t, dur: 0.22, f0: 2400, q: 0.9, gain: 0.12 });
+    });
+  }
+  function scratchPlan() { // quill scratch and two pings
+    noise({ dur: 0.35, f0: 3500, f1: 6500, q: 2, gain: 0.12, attack: 0.05 });
+    noise({ at: 0.15, dur: 0.3, f0: 5500, f1: 3000, q: 2, gain: 0.1, attack: 0.05 });
+    tone(880, 0.5, 0.35, 0.2); tone(1318, 0.65, 0.5, 0.18);
+  }
+  function jones() { // gruff farmer
+    voice({ dur: 0.45, f0: 120, glide: [[0.4, 150], [1, 85]], vib: 17, vibDepth: 6, gain: 0.8, attack: 0.03, release: 0.15, formants: [[500, 4, 1], [1000, 5, 0.9], [2400, 6, 0.4]] });
+    voice({ at: 0.5, dur: 0.5, f0: 110, glide: [[1, 75]], vib: 15, vibDepth: 5, gain: 0.75, attack: 0.03, release: 0.18, formants: [[450, 4, 1], [900, 5, 0.9], [2200, 6, 0.4]] });
+    noise({ dur: 0.9, f0: 400, q: 0.6, gain: 0.05 });
+  }
+  function napoleon() { // ominous boom and low horn
+    noise({ dur: 0.9, ftype: 'lowpass', f0: 300, f1: 60, q: 1, gain: 0.7, attack: 0.005 });
+    voice({ dur: 1.4, f0: 110, glide: [[1, 98]], type: 'sawtooth', gain: 0.45, attack: 0.12, release: 0.5, formants: [[220, 3, 1], [440, 4, 0.8], [880, 5, 0.4]] });
+    voice({ at: 0.05, dur: 1.4, f0: 165, glide: [[1, 147]], type: 'sawtooth', gain: 0.3, attack: 0.15, release: 0.5, formants: [[330, 3, 1], [660, 4, 0.6]] });
+  }
+
+  /* ----- general effects ----- */
+  function flip() { noise({ dur: 0.16, f0: 1800, f1: 5200, q: 0.8, gain: 0.22, attack: 0.02 }); noise({ at: 0.14, dur: 0.07, ftype: 'lowpass', f0: 900, q: 0.7, gain: 0.25, attack: 0.003 }); }
+  function chime() { tone(784, 0, 0.35, 0.2); tone(1047, 0.13, 0.5, 0.2); }
+  function out() { tone(392, 0, 0.3, 0.25, 'triangle'); tone(294, 0.22, 0.3, 0.25, 'triangle'); tone(196, 0.45, 0.6, 0.28, 'triangle'); }
+  function roundWin() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, 0.22)); }
+  function gameWin() { [523, 659, 784, 1047, 784, 1047, 1318].forEach((f, i) => tone(f, i * 0.15, i === 6 ? 0.9 : 0.3, 0.24)); sheep(1.4); }
+
+  const map = { spy: caw, guard: sheep, priest: donkey, baron: horse, handmaid: dogs, prince: oink, chancellor: scratchPlan, king: jones, countess: () => grunt(true), princess: napoleon };
+  function play(card) { if (!ok()) return; flip(); const f = map[card]; if (f) setTimeout(f, 220); }
+
+  /* ----- secret-meeting sounds ----- */
+  function vote(passed) {
+    for (let i = 0; i < 5; i++) noise({ at: i * 0.09, dur: 0.08, ftype: 'lowpass', f0: 500, q: 0.8, gain: 0.22, attack: 0.003 });
+    if (passed) { tone(523, 0.55, 0.3, 0.22); tone(784, 0.7, 0.5, 0.22); }
+    else { voice({ at: 0.55, dur: 0.5, f0: 140, glide: [[1, 90]], gain: 0.35, attack: 0.02, release: 0.2, formants: [[300, 3, 1], [600, 4, 0.5]] }); }
+  }
+  function enactSoc() { [659, 880, 1175, 1568].forEach((f, i) => tone(f, i * 0.1, 0.5, 0.2)); }
+  function enactPig() { grunt(true); voice({ at: 0.1, dur: 1.0, f0: 98, glide: [[1, 82]], gain: 0.4, attack: 0.1, release: 0.4, formants: [[200, 3, 1], [400, 4, 0.6]] }); tone(233, 0.5, 0.7, 0.18, 'sawtooth'); }
+  function banish() { voice({ dur: 0.7, f0: 500, glide: [[1, 120]], gain: 0.3, attack: 0.02, release: 0.2, formants: [[900, 4, 1]] }); noise({ at: 0.7, dur: 0.5, ftype: 'lowpass', f0: 250, f1: 50, gain: 0.8, attack: 0.004 }); }
+  function pigWin() { napoleon(); oink(); setTimeout(() => { if (ok()) { grunt(true); } }, 900); }
+  function veto() { noise({ dur: 0.25, f0: 3000, f1: 800, q: 1, gain: 0.3 }); tone(220, 0.1, 0.4, 0.22, 'sawtooth'); }
+  function reveal() { tone(660, 0, 0.25, 0.2); tone(990, 0.12, 0.4, 0.2); }
+
+  /* ----- night / day sounds ----- */
+  function owl() { [0, 0.55].forEach((t, k) => voice({ at: t, dur: 0.45, f0: k ? 330 : 380, glide: [[0.2, k ? 360 : 420], [1, k ? 280 : 330]], type: 'sine', gain: 0.4, attack: 0.08, release: 0.2, vib: 6, vibDepth: 6, formants: [[500, 3, 1], [900, 4, 0.4]] })); }
+  function tick() { tone(740, 0, 0.1, 0.12, 'sine'); }
+  function rooster() {
+    [[0, 0.25, 520, 800], [0.3, 0.2, 700, 920], [0.55, 0.2, 820, 650], [0.8, 0.7, 640, 980]].forEach(a => voice({ at: a[0], dur: a[1], f0: a[2], glide: [[0.5, a[3]], [1, a[2] * 0.8]], vib: 20, vibDepth: 30, gain: 0.35, attack: 0.02, release: 0.08, formants: [[1100, 4, 1], [2200, 5, 0.6]] }));
+  }
+  function gong() { tone(110, 0, 2.2, 0.4, 'sine'); tone(165, 0, 1.8, 0.2, 'sine'); noise({ dur: 0.5, ftype: 'lowpass', f0: 600, f1: 120, gain: 0.3, attack: 0.003 }); }
+
+  return {
+    init: init, owl: owl, tick: tick, rooster: rooster, gong: gong, flip: flip, chime: chime, out: out, roundWin: roundWin, gameWin: gameWin,
+    vote: vote, enactSoc: enactSoc, enactPig: enactPig, banish: banish, pigWin: pigWin, veto: veto, reveal: reveal,
+    sheep: sheep, oink: oink, dogs: dogs, caw: caw,
+    isMuted: () => muted,
+    setMuted: (m) => { muted = !!m; try { localStorage.setItem('farmLetterMuted', muted ? '1' : '0'); } catch (e) {} if (!muted) init(); }
+  };
+})();
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => SFX.init(), { passive: true }));
+
+</script>
+<script>
+/* =========================================================
+   APP — Rebellion on the Farm: screens, rendering, online rooms
+   The room creator is the host: they run the game; every
+   other device sends its choices and receives only what that
+   player is allowed to see.
+   ========================================================= */
+const SUPABASE_URL = 'https://xzeffadrttqlsblpgsip.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rrp36CosoXeNYWmLQKgIpg_URS4bSbW'; // publishable key: designed to be public
+const CODE_CHARS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so a code can never spell a word
+const MAX_ROOM = 10;
+const MIN_PLAYERS = 5;
+const BOT_NAMES = ['Daisy', 'Pip', 'Bramble', 'Hazel', 'Rusty', 'Poppy', 'Clover', 'Mabel', 'Thistle'];
+const ROLE_NAME = { loyal: 'Loyal Animal', pig: 'Pig' };
+const ROLE_INFO = {
+  loyal: { team: 'Loyal', text: 'You want the farm’s missions to succeed. You can only ever help.', goal: 'Get three missions to succeed.' },
+  pig: { team: 'Pigs', text: 'You secretly work against the farm. You know the other pigs.', goal: 'Sabotage three missions, or get five teams in a row rejected.' }
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function $(id) { return document.getElementById(id); }
+function rid() { return Math.random().toString(36).slice(2, 10); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- state ---------- */
+let me = { id: rid(), name: '' };
+let net = null;      // online connection
+let host = null;     // host-side game control
+let lobby = { mode: 'x', bots: [], inGame: false };
+let view = null;     // latest view of the game for this player
+function newUi() { return { picks: [], modal: null, key: '', roleHidden: false, lastPhase: null, hideEnd: false, seenVote: 0, seenMission: 0 }; }
+let ui = newUi();
+let rcvAt = 0;
+let sbClient = null;
+
+function getClient() {
+  if (sbClient) return sbClient;
+  try {
+    if (window.supabase && window.supabase.createClient) {
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 10 } } });
+    }
+  } catch (e) { console.warn('Supabase client failed to start', e); }
+  return sbClient;
+}
+function loadName() { try { return localStorage.getItem('farmLetterName') || ''; } catch (e) { return ''; } }
+function saveName(n) { try { localStorage.setItem('farmLetterName', n); } catch (e) {} }
+function cleanName(s) { return ((s || '').replace(/[<>&"]/g, '').trim().slice(0, 12)) || 'Player'; }
+function setStatus(msg) { $('menuStatus').textContent = msg || ''; }
+function showScreen(id) { ['menuScreen', 'lobbyScreen', 'tableScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+/* =========================================================
+   NETWORK
+   ========================================================= */
+function mpSend(event, payload) {
+  if (!net || !net.channel) return;
+  try { const p = net.channel.send({ type: 'broadcast', event: event, payload: payload }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function myPresence() { return { id: me.id, name: me.name, host: net.isHost, ts: net.ts }; }
+function readRoster() {
+  if (!net || !net.channel) return [];
+  const st = net.channel.presenceState();
+  const seen = {};
+  Object.keys(st).forEach(k => (st[k] || []).forEach(m => { if (m && m.id) seen[m.id] = m; }));
+  const list = Object.keys(seen).map(k => seen[k]);
+  list.sort((a, b) => ((b.host ? 1 : 0) - (a.host ? 1 : 0)) || (a.ts - b.ts) || (a.id < b.id ? -1 : 1));
+  return list;
+}
+
+function wireChannel(ch) {
+  const live = () => net && net.channel === ch;
+  ch.on('presence', { event: 'sync' }, () => { if (live()) onPresenceSync(); });
+  ch.on('broadcast', { event: 'lobby' }, (m) => {
+    if (!live() || net.isHost || !m || !m.payload) return;
+    lobby = { mode: 'x', bots: m.payload.bots || [], inGame: !!m.payload.inGame };
+    renderLobby();
+  });
+  ch.on('broadcast', { event: 'view' }, (m) => { if (live() && m && m.payload && m.payload.to === me.id) applyView(m.payload.view); });
+  ch.on('broadcast', { event: 'act' }, (m) => { if (live() && net.isHost && m && m.payload) hostAct(m.payload.from, m.payload); });
+  ch.on('broadcast', { event: 'tolobby' }, () => { if (live() && !net.isHost) backToLobbyLocal(); });
+  ch.on('broadcast', { event: 'kick' }, (m) => { if (live() && m && m.payload && m.payload.id === me.id) leaveToMenu('The host removed you from the room.'); });
+  ch.on('broadcast', { event: 'closed' }, () => { if (live() && !net.isHost) leaveToMenu('The host closed the room.'); });
+}
+
+function openChannel(code) {
+  const client = getClient();
+  if (!client) return Promise.reject(new Error('lib'));
+  const ch = client.channel('rebel-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: me.id } } });
+  net.channel = ch;
+  wireChannel(ch);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('timeout')); } }, 10000);
+    ch.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(ch); }
+        else if (net && net.channel === ch && net.tracked) { try { await ch.track(myPresence()); } catch (e) {} } // re-announce after reconnect
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        if (!settled) { settled = true; clearTimeout(timer); reject(new Error(status)); }
+      }
+    });
+  });
+}
+
+async function teardownNet() {
+  if (!net) return;
+  if (net.hostTimer) { clearTimeout(net.hostTimer); net.hostTimer = null; }
+  const ch = net.channel;
+  net.channel = null;
+  if (!ch) return;
+  try { await ch.untrack(); } catch (e) {}
+  try { const c = getClient(); if (c) await c.removeChannel(ch); } catch (e) {}
+}
+
+function newNet(code, isHost) { return { code, isHost, channel: null, roster: [], joined: false, tracked: false, ts: Date.now(), hostTimer: null }; }
+
+async function failConnect(e) {
+  console.warn('Online connection problem:', e);
+  await teardownNet();
+  net = null; host = null;
+  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  setStatus(e && e.message === 'lib'
+    ? "Online play couldn't load. Check the internet connection, or ask IT whether the school network allows supabase.co."
+    : "Couldn't connect. Check the internet connection — some school networks block live connections.");
+}
+
+function genCode() { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
+function readName() { const n = cleanName($('nameInput').value); me.name = n; saveName(n); return n; }
+
+async function createRoom() {
+  readName();
+  $('createBtn').disabled = true; $('joinBtn').disabled = true;
+  setStatus('Creating your room…');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = genCode();
+    net = newNet(code, true);
+    try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+    await sleep(900);
+    if (readRoster().some(p => p.host)) { await teardownNet(); net = null; continue; } // code in use: try another
+    try { await net.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+    net.tracked = true; net.joined = true;
+    host = { G: null, mode: 'x', bots: [], away: {}, missing: {}, botTimer: null, local: false, awayTimer: null, timers: [] };
+    host.awayTimer = setInterval(hostCheckAway, 2000);
+    lobby = { mode: 'x', bots: [], inGame: false };
+    $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus('');
+    onPresenceSync();
+    enterLobby();
+    return;
+  }
+  await failConnect(new Error('codes'));
+}
+
+async function joinRoom(prefCode) {
+  readName();
+  const code = (prefCode || $('codeInput').value || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { setStatus('Type the 4-letter room code first.'); return; }
+  $('createBtn').disabled = true; $('joinBtn').disabled = true;
+  setStatus('Looking for room ' + code + '…');
+  net = newNet(code, false);
+  try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+  try { await net.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+  net.tracked = true;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 4000) { if (readRoster().some(p => p.host)) break; await sleep(250); }
+  const roster = readRoster();
+  const fail = async (msg) => { await teardownNet(); net = null; $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus(msg); };
+  if (!roster.some(p => p.host)) { await fail('No room found with the code ' + code + '. Check the code and try again.'); return; }
+  if (roster.findIndex(p => p.id === me.id) >= MAX_ROOM) { await fail('That room is full (' + MAX_ROOM + ' players).'); return; }
+  $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus('');
+  net.joined = true; net.roster = roster;
+  lobby = { mode: 'x', bots: [], inGame: false };
+  enterLobby();
+}
+
+async function leaveToMenu(msg, announce) {
+  if (host) { clearTimeout(host.botTimer); clearInterval(host.awayTimer); (host.timers || []).forEach(clearTimeout); }
+  if (net && announce && net.isHost && net.channel) { mpSend('closed', {}); await sleep(200); }
+  await teardownNet();
+  net = null; host = null; view = null;
+  ui = newUi();
+  $('fxLayer').innerHTML = '';
+  $('overlayRoot').innerHTML = '';
+  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  showScreen('menuScreen');
+  setStatus(msg || '');
+}
+
+function onPresenceSync() {
+  if (!net || !net.channel) return;
+  net.roster = readRoster();
+  if (!net.joined) return;
+  const hasHost = net.roster.some(p => p.host);
+  if (!hasHost && !net.hostTimer) {
+    net.hostTimer = setTimeout(() => { if (!net) return; net.hostTimer = null; if (!readRoster().some(p => p.host)) leaveToMenu('The host left the room.'); }, 5000);
+  } else if (hasHost && net.hostTimer) { clearTimeout(net.hostTimer); net.hostTimer = null; }
+  renderLobby();
+  if (net.isHost) broadcastLobby();
+}
+
+
+/* =========================================================
+   LOBBY
+   ========================================================= */
+function enterLobby() { $('lobbyNote').textContent = ''; showScreen('lobbyScreen'); renderLobby(); }
+function lobbySeats() {
+  const humans = (net ? net.roster : []).slice(0, MAX_ROOM).map(p => ({ id: p.id, name: p.name, bot: false, host: !!p.host }));
+  const bots = (lobby.bots || []).map(b => ({ id: b.id, name: b.name, bot: true, host: false }));
+  return humans.concat(bots);
+}
+function broadcastLobby() {
+  if (!net || !net.isHost || !host) return;
+  lobby = { mode: 'x', bots: host.bots, inGame: !!host.G };
+  mpSend('lobby', lobby);
+}
+function renderLobby() {
+  if (!net) return;
+  $('lobbyCode').textContent = net.code;
+  const isHost = net.isHost, seats = lobbySeats(), n = seats.length;
+  let html = '';
+  seats.forEach(s => {
+    html += '<div class="seat"><span class="nm">' + esc(s.name) + '</span><span class="tag">' + (s.host ? 'host' : '') + (s.bot ? 'computer' : '') + (s.id === me.id ? ' you' : '') + '</span>' +
+      ((isHost && s.id !== me.id) ? '<button class="small" data-act="removeSeat" data-id="' + s.id + '" data-bot="' + (s.bot ? 1 : 0) + '">Remove</button>' : '') + '</div>';
+  });
+  $('seatList').innerHTML = html + '<p class="tag" style="margin:10px 2px 0">' + n + ' of 10 seats used (5 needed)</p>';
+  $('hostControls').classList.toggle('hidden', !isHost);
+  $('addBotBtn').disabled = n >= 10;
+  $('roleNote').textContent = n >= 5 ? n + ' players: ' + SPY_COUNT[n] + ' pigs and ' + (n - SPY_COUNT[n]) + ' loyal animals. Missions need ' + TEAM_SIZES[n].join(', ') + ' animals.' : 'You need at least 5 players. Computer animals can fill the empty seats.';
+  $('startBtn').classList.toggle('hidden', !isHost);
+  $('waitHost').classList.toggle('hidden', isHost);
+  if (isHost) {
+    $('startBtn').disabled = n < 5 || n > 10;
+    $('startBtn').textContent = n < 5 ? 'Need ' + (5 - n) + ' more (players or computer animals)' : 'Start the game';
+  }
+  if (!isHost && lobby.inGame) $('lobbyNote').textContent = 'A game is underway — you will join the next one.';
+  else if (!lobby.inGame && $('lobbyNote').textContent.indexOf('underway') >= 0) $('lobbyNote').textContent = '';
+}
+
+/* =========================================================
+   HOST: runs the game and the clock
+   ========================================================= */
+function isBotSeat(id) { const p = byId(host.G, id); return !!(p && (p.bot || host.away[id])); }
+function hostTimer(fn, ms) { host.timers.push(setTimeout(fn, ms)); }
+function hostClear() { (host.timers || []).forEach(clearTimeout); host.timers = []; }
+function phaseKey(G) { return G.phase + ':' + G.mission + ':' + G.rejects + ':' + G.leader; }
+function hostLive(G, key) { return host && host.G === G && phaseKey(G) === key; }
+
+function hostStartGame(seats) {
+  const used = {};
+  const players = seats.map(s => { let nm = s.name, k = 2; while (used[nm]) { nm = s.name + k; k++; } used[nm] = 1; return { id: s.id, name: nm, bot: s.bot }; });
+  host.away = {}; host.missing = {}; host.timers = []; host.phaseSeen = null;
+  host.G = newGame(players, Math.random);
+  if (net) broadcastLobby();
+  hostPump();
+}
+function sendViews() {
+  const G = host.G; if (!G) return;
+  const now = Date.now();
+  G.players.forEach(p => {
+    if (p.bot || host.away[p.id]) return;
+    const v = viewFor(G, p.id, now);
+    if (p.id === me.id) applyView(v); else mpSend('view', { to: p.id, view: v });
+  });
+}
+function botMove(G, id, key) {
+  if (!hostLive(G, key)) return;
+  const a = botAction(G, id); if (a) applyAction(G, id, a);
+  hostPump();
+}
+function hostEnterPhase() {
+  const G = host.G;
+  host.phaseSeen = phaseKey(G);
+  const key = host.phaseSeen;
+  hostClear();
+  if (G.phase === 'team') {
+    G.deadline = Date.now() + 150000;
+    const L = leaderId(G);
+    hostTimer(() => { if (hostLive(G, key)) { const a = botAction(G, L); if (a) applyAction(G, L, a); hostPump(); } }, 150000);
+    if (isBotSeat(L)) hostTimer(() => botMove(G, L, key), 2000 + Math.random() * 2500);
+  } else if (G.phase === 'vote') {
+    G.deadline = Date.now() + 75000;
+    hostTimer(() => { if (hostLive(G, key)) { forceVotes(G); hostPump(); } }, 75000);
+    G.players.filter(p => isBotSeat(p.id)).forEach(p => hostTimer(() => botMove(G, p.id, key), 1800 + Math.random() * 7000));
+  } else if (G.phase === 'mission') {
+    G.deadline = Date.now() + 60000;
+    hostTimer(() => { if (hostLive(G, key)) { forceCards(G); hostPump(); } }, 60000);
+    G.team.filter(id => isBotSeat(id)).forEach(id => hostTimer(() => botMove(G, id, key), 2000 + Math.random() * 6000));
+  } else G.deadline = 0;
+}
+function hostPump() {
+  if (!host || !host.G) return;
+  if (phaseKey(host.G) !== host.phaseSeen) hostEnterPhase();
+  sendViews();
+}
+function hostAct(from, a) {
+  if (!host || !host.G) return;
+  if (a.kind === 'tolobby') { if (from === me.id) hostToLobby(); return; }
+  applyAction(host.G, from, a);
+  hostPump();
+}
+function hostToLobby() {
+  if (!host) return;
+  hostClear();
+  host.G = null; host.away = {}; host.missing = {}; host.phaseSeen = null;
+  if (host.local) { leaveToMenu(''); return; }
+  mpSend('tolobby', {});
+  backToLobbyLocal();
+  broadcastLobby();
+}
+function hostCheckAway() {
+  if (!host || !host.G || !net || !net.isHost) return;
+  const now = Date.now(), G = host.G, present = {};
+  net.roster.forEach(p => { present[p.id] = true; });
+  let changed = false;
+  G.players.forEach(p => {
+    if (p.bot || p.id === me.id) return;
+    if (present[p.id]) { host.missing[p.id] = 0; if (host.away[p.id]) { host.away[p.id] = false; changed = true; } }
+    else {
+      if (!host.missing[p.id]) host.missing[p.id] = now;
+      if (!host.away[p.id] && now - host.missing[p.id] > 7000) {
+        host.away[p.id] = true; changed = true;
+        const key = phaseKey(G);
+        hostTimer(() => botMove(G, p.id, key), 600);
+      }
+    }
+  });
+  if (changed) hostPump();
+}
+
+/* =========================================================
+   CLIENT: receiving views and sending choices
+   ========================================================= */
+function backToLobbyLocal() {
+  view = null; ui = newUi();
+  $('fxLayer').innerHTML = '';
+  $('overlayRoot').innerHTML = '';
+  enterLobby();
+}
+function applyView(v) {
+  const first = !view;
+  view = v; rcvAt = Date.now();
+  const key = v.phase + ':' + v.mission + ':' + v.rejects + ':' + v.leader;
+  if (key !== ui.key) { ui.picks = []; ui.key = key; }
+  if (v.msLeft > (ui.total || 0) || key !== ui.timerKey) { ui.total = v.msLeft || 1; ui.timerKey = key; }
+  if (first) { ui = Object.assign(newUi(), { modal: 'role', seenVote: v.lastVote ? v.lastVote.seq : 0, seenMission: v.lastMission ? v.lastMission.seq : 0 }); ui.key = key; ui.timerKey = key; ui.total = v.msLeft || 1; }
+  showScreen('tableScreen');
+  handleEvents(v);
+  renderTable();
+}
+function pName(v, id) { const p = v.players.find(q => q.id === id); return p ? p.name : '?'; }
+function showToast(html, ms) {
+  let w = $('toastWrap'); if (!w) { w = document.createElement('div'); w.id = 'toastWrap'; $('fxLayer').appendChild(w); }
+  const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html;
+  w.appendChild(d);
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 5000);
+}
+function handleEvents(v) {
+  if (v.lastVote && v.lastVote.seq > ui.seenVote) {
+    ui.seenVote = v.lastVote.seq;
+    const lv = v.lastVote;
+    SFX.vote();
+    showToast('<h3>' + (lv.approved ? 'Team approved' : 'Team rejected') + ' (' + lv.yes + ' – ' + lv.no + ')</h3><div class="voteGrid">' +
+      v.players.map(p => '<span class="vt ' + (lv.votes[p.id] === 'y' ? 'yes' : 'no') + '">' + esc(p.name) + ' ' + (lv.votes[p.id] === 'y' ? '✔' : '✘') + '</span>').join('') + '</div>', 5500);
+  }
+  if (v.lastMission && v.lastMission.seq > ui.seenMission) {
+    ui.seenMission = v.lastMission.seq;
+    const lm = v.lastMission;
+    setTimeout(() => { if (lm.success) SFX.enactSoc(); else SFX.enactPig(); }, v.lastVote && v.lastVote.seq > 0 ? 300 : 0);
+    showToast('<h3>' + esc(MISSION_NAMES[lm.mission]) + ': ' + (lm.success ? 'success!' : 'sabotaged!') + '</h3><p style="margin:4px 0 0">' + (lm.fails ? lm.fails + ' sabotage card' + (lm.fails > 1 ? 's' : '') + ' played' : 'Every card was a success') + (lm.need > 1 ? ' (this one needed ' + lm.need + ' to fail)' : '') + '.</p>', 5500);
+  }
+  if (v.phase !== ui.lastPhase) {
+    if (v.phase === 'end') { const w = v.reveal && v.reveal.winner; setTimeout(() => { if (w === 'pigs') SFX.pigWin(); else SFX.gameWin(); }, 900); }
+    else if (v.phase === 'team' && ui.lastPhase && v.leader === me.id) setTimeout(() => SFX.chime(), 300);
+    else if (v.phase === 'vote') SFX.gong();
+    else if (v.phase === 'mission' && v.team.includes(me.id)) setTimeout(() => SFX.chime(), 300);
+  } else if (v.phase === 'team' && ui.lastLeader !== v.leader && v.leader === me.id) setTimeout(() => SFX.chime(), 300);
+  ui.lastPhase = v.phase; ui.lastLeader = v.leader;
+}
+function sendAct(a) {
+  a.from = me.id;
+  if (host) hostAct(me.id, a);
+  else mpSend('act', a);
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+function roleCardHTML(role, size) {
+  const i = ROLE_INFO[role];
+  return '<div class="card role ' + (size || '') + '"><div class="portrait">' + ROLE_ART[role] + '</div><div class="names">' + ROLE_NAME[role] + '</div><div class="title">' + i.team + ' side</div><div class="text">' + esc(i.text) + '</div></div>';
+}
+function fmtTime(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+function trackHTML(v) {
+  let h = '<div class="track">';
+  for (let i = 0; i < 5; i++) {
+    const r = v.results[i];
+    const cur = !r && i === v.mission && v.phase !== 'end';
+    const need2 = v.n >= 7 && i === 3;
+    h += '<div class="mnode' + (r ? (r.success ? ' ok' : ' bad') : '') + (cur ? ' cur' : '') + '"><div class="dot">' + (r ? (r.success ? '✔' : '✘') : v.sizes[i]) + '</div><div class="mname">' + esc(MISSION_NAMES[i]) + '</div><div class="msub">' +
+      (r ? (r.fails ? r.fails + ' sabotage' + (r.fails > 1 ? 's' : '') : 'clean') : v.sizes[i] + ' animals') + (need2 ? ' · needs 2' : '') + '</div></div>';
+  }
+  h += '</div>';
+  let rj = '<div class="rej" title="Rejected teams in a row">Rejected teams in a row: ';
+  for (let i = 1; i <= 5; i++) rj += '<span class="rd' + (i <= v.rejects ? ' on' : '') + '"></span>';
+  rj += ' <span class="tag">(5 and the pigs win)</span></div>';
+  return h + rj;
+}
+function stageHTML(v) {
+  const timer = '<div class="timerBar"><i id="timerFill"></i></div><div class="timerNum" id="timerNum"></div>';
+  let msg = '';
+  if (v.phase === 'team') msg = '<h3>Picking a team</h3><p class="sub">' + (v.leader === me.id ? 'You are the leader. ' : esc(pName(v, v.leader)) + ' is the leader. ') + 'The next mission needs <b>' + v.teamSize + '</b> animals.</p>';
+  else if (v.phase === 'vote') msg = '<h3>Vote on the team</h3><p class="sub">Approve or reject the team ' + esc(pName(v, v.leader)) + ' chose. Everyone reveals at once.</p>';
+  else if (v.phase === 'mission') msg = '<h3>Mission underway</h3><p class="sub">The team is choosing in secret.' + (v.need > 1 ? ' This mission needs <b>two</b> sabotages to fail.' : '') + '</p>';
+  else msg = '<h3>The story ends…</h3>';
+  return trackHTML(v) + msg + (v.phase === 'end' ? '' : timer);
+}
+function selectableSeats(v) { return (v.phase === 'team' && v.leader === me.id) ? v.players.map(p => p.id) : []; }
+function seatsHTML(v) {
+  const pick = selectableSeats(v);
+  return v.players.map(p => {
+    let tags = '';
+    if (p.id === me.id) tags += '<span class="tg">you</span>';
+    if (p.id === v.leader) tags += '<span class="tg chair">👑 Leader</span>';
+    if ((v.phase === 'vote' || v.phase === 'mission') && v.team.includes(p.id)) tags += '<span class="tg deputy">On team</span>';
+    if (v.phase === 'vote') tags += p.voted ? '<span class="tg done">Voted</span>' : '<span class="tg wait">Thinking</span>';
+    if (v.phase === 'mission' && v.team.includes(p.id)) tags += p.chose ? '<span class="tg done">Chosen</span>' : '<span class="tg wait">Choosing</span>';
+    if (v.friends.includes(p.id)) tags += '<span class="tg pig">Pig</span>';
+    const ok = pick.includes(p.id), sel = ui.picks.includes(p.id);
+    return '<div class="pseat' + (p.id === me.id ? ' me' : '') + (ok ? ' pick' : '') + (sel ? ' sel' : '') + '"' + (ok ? ' data-act="pick" data-id="' + p.id + '"' : '') + '>' +
+      '<div class="av">' + avatarSVG(p.avatar) + '</div><div style="min-width:0"><div class="nm">' + esc(p.name) + '</div><div class="tags">' + tags + '</div></div></div>';
+  }).join('');
+}
+function teamNames(v, ids) { return ids.map(id => pName(v, id)).join(', '); }
+function actionHTML(v) {
+  if (v.phase === 'team') {
+    if (v.leader === me.id) {
+      const left = v.teamSize - ui.picks.length;
+      return '<div class="msgBig">You lead this mission</div><div class="msgBig" style="font-size:1.05rem">Click ' + v.teamSize + ' animals for the team (you can pick yourself). ' + (ui.picks.length ? 'Picked: <b>' + esc(teamNames(v, ui.picks)) + '</b>. ' : '') + (left > 0 ? left + ' to go.' : 'Ready!') + '</div>' +
+        '<div class="row" style="justify-content:center"><button class="primary" data-act="sendTeam"' + (left === 0 ? '' : ' disabled') + '>Propose this team</button></div>';
+    }
+    return '<div class="msgBig">Waiting for ' + esc(pName(v, v.leader)) + '…</div><div class="msgBig" style="font-size:1rem">They are choosing ' + v.teamSize + ' animals. Talk it over: who do you trust?</div>';
+  }
+  if (v.phase === 'vote') {
+    const lead = '<div class="msgBig" style="font-size:1.05rem">Proposed team: <b>' + esc(teamNames(v, v.team)) + '</b></div>';
+    if (v.myVote) return '<div class="msgBig">You voted ' + (v.myVote === 'y' ? 'to approve' : 'to reject') + '</div>' + lead + '<div class="msgBig" style="font-size:1rem">Waiting for the others…</div>';
+    return '<div class="msgBig">Do you approve this team?</div>' + lead + '<div class="row" style="justify-content:center"><button class="primary" data-act="vote" data-v="y">✔ Approve</button><button data-act="vote" data-v="n">✘ Reject</button></div>' + (v.rejects >= 4 ? '<p class="tag" style="text-align:center;margin:8px 0 0">This is the fifth try. If it is rejected, the pigs win!</p>' : '');
+  }
+  if (v.phase === 'mission') {
+    const lead = '<div class="msgBig" style="font-size:1.05rem">Team: <b>' + esc(teamNames(v, v.team)) + '</b></div>';
+    if (v.team.includes(me.id)) {
+      if (!v.myTurnCard) return '<div class="msgBig">Your card is in</div>' + lead + '<div class="msgBig" style="font-size:1rem">Waiting for the rest of the team…</div>';
+      if (v.myRole === 'pig') return '<div class="msgBig">Choose your secret card</div>' + lead + '<div class="row" style="justify-content:center"><button class="primary" data-act="card" data-c="success">Help the mission</button><button class="danger" data-act="card" data-c="sabotage">Sabotage!</button></div>';
+      return '<div class="msgBig">Do your duty</div>' + lead + '<div class="row" style="justify-content:center"><button class="primary" data-act="card" data-c="success">Help the mission</button></div><p class="tag" style="text-align:center;margin:8px 0 0">Loyal animals can only help.</p>';
+    }
+    return '<div class="msgBig">The mission is underway</div>' + lead + '<div class="msgBig" style="font-size:1rem">You are not on this team. Wait and watch.</div>';
+  }
+  return '';
+}
+function roleSideHTML(v) {
+  const hist = lastVotePanel(v);
+  if (ui.roleHidden) return '<div class="tag" style="margin-bottom:8px">Your role is hidden</div><button data-act="showRole">Show my role</button>' + hist;
+  const friends = v.friends.length ? '<p style="font-size:.85rem;margin:6px 0"><b>Your fellow pigs:</b> ' + esc(teamNames(v, v.friends)) + '</p>' : '';
+  return '<div class="tag">You are</div>' + roleCardHTML(v.myRole) + '<p style="font-size:.85rem;margin:6px 0"><b>Goal:</b> ' + esc(ROLE_INFO[v.myRole].goal) + '</p>' + friends + '<button class="small" data-act="hideRole" style="margin-top:6px">Hide my role</button>' + hist;
+}
+function lastVotePanel(v) {
+  const lv = v.lastVote; if (!lv) return '';
+  return '<div class="tag" style="margin-top:12px">Last vote — ' + (lv.approved ? 'approved' : 'rejected') + ' (' + lv.yes + '–' + lv.no + ')</div><div class="voteGrid">' +
+    v.players.map(p => '<span class="vt ' + (lv.votes[p.id] === 'y' ? 'yes' : 'no') + '">' + esc(p.name) + ' ' + (lv.votes[p.id] === 'y' ? '✔' : '✘') + '</span>').join('') + '</div>' +
+    '<div class="tag" style="margin-top:6px">Team: ' + esc(teamNames(v, lv.team)) + ' (led by ' + esc(pName(v, lv.leader)) + ')</div>';
+}
+function renderTable() {
+  const v = view; if (!v) return;
+  $('phaseBadge').textContent = v.phase === 'end' ? 'Game over' : ('Mission ' + (v.mission + 1) + ' of 5');
+  const st = $('stage'); st.className = 'stage panel ' + (v.phase === 'end' ? '' : 'day');
+  st.innerHTML = stageHTML(v);
+  $('seats').innerHTML = seatsHTML(v);
+  $('actionPanel').innerHTML = actionHTML(v);
+  $('rolePanel').innerHTML = roleSideHTML(v);
+  updateTimer();
+  renderOverlay();
+}
+function updateTimer() {
+  const v = view; if (!v) return;
+  const left = Math.max(0, (v.msLeft || 0) - (Date.now() - rcvAt));
+  const f = $('timerFill'); if (f) f.style.width = Math.min(100, (left / Math.max(1, ui.total || 1)) * 100) + '%';
+  const n = $('timerNum'); if (n) n.textContent = v.msLeft ? fmtTime(left) : '';
+}
+setInterval(updateTimer, 250);
+
+function renderOverlay() {
+  const root = $('overlayRoot'), v = view;
+  if (ui.modal === 'rules') { root.innerHTML = rulesHTML(); return; }
+  if (ui.modal === 'role' && v && v.myRole) { root.innerHTML = roleModalHTML(v); return; }
+  if (v && v.phase === 'end' && !ui.hideEnd) { root.innerHTML = endHTML(v); return; }
+  root.innerHTML = '';
+}
+function roleModalHTML(v) {
+  const extra = v.friends.length ? '<p><b>Your fellow pigs:</b> ' + esc(teamNames(v, v.friends)) + '</p>' : '<p style="color:var(--muted)">You do not know who the pigs are. Watch carefully.</p>';
+  return '<div class="overlay"><div class="modal" style="text-align:center;max-width:460px"><span class="pill">Secret — do not show anyone!</span><h2 style="margin:12px 0 4px">You are ' + (v.myRole === 'pig' ? 'a Pig' : 'a Loyal Animal') + '</h2>' + roleCardHTML(v.myRole) +
+    '<p><b>Goal:</b> ' + esc(ROLE_INFO[v.myRole].goal) + '</p>' + extra + '<button class="primary" data-act="closeModal">Got it — hide this</button></div></div>';
+}
+function endHTML(v) {
+  const R = v.reveal, pigWin = R.winner === 'pigs';
+  let h = '<div class="overlay"><div class="modal" style="text-align:center"><span class="pill">' + (pigWin ? 'The pigs win' : 'The farm wins') + '</span><h2 style="font-size:1.8rem;margin:10px 0">' + esc(R.reason) + '</h2>';
+  h += '<div class="revGrid">';
+  v.players.forEach(p => {
+    const x = R.roles.find(q => q.id === p.id), pig = x.role === 'pig', win = (x.role === 'pig') === pigWin;
+    h += '<div class="revRow' + (win ? ' win' : '') + '"><div class="av">' + avatarSVG(p.avatar) + '</div><div><div class="nm" style="font-family:var(--serif);font-weight:700">' + esc(p.name) + (p.id === me.id ? ' (you)' : '') + '</div>' +
+      '<div style="margin:3px 0"><span class="roleChip ' + (pig ? 'pigs' : 'Loyal') + '">' + ROLE_NAME[x.role] + '</span></div>' + (win ? '<span class="tg done">Winner</span>' : '') + '</div></div>';
+  });
+  h += '</div><div class="tag">What happened</div><div class="evList">';
+  R.history.forEach(e => {
+    if (e.type === 'vote') h += (e.approved ? '✔ ' : '✘ ') + esc(pName(v, e.leader)) + ' proposed ' + esc(teamNames(v, e.team)) + ' — ' + (e.approved ? 'approved' : 'rejected') + '<br>';
+    else h += '<b>' + esc(MISSION_NAMES[e.mission]) + ': ' + (e.success ? 'success' : 'sabotaged') + (e.fails ? ' (' + e.fails + ' sabotage' + (e.fails > 1 ? 's' : '') + ')' : '') + '</b><br>';
+  });
+  h += '</div><div class="row" style="justify-content:center">';
+  h += host ? '<button class="primary" data-act="tolobby">' + (host.local ? 'Back to the menu' : 'Back to the waiting room') + '</button>' : '<span style="color:var(--muted)">Waiting for the host…</span>';
+  return h + '<button class="ghost" data-act="hideEnd">View the table</button></div></div></div>';
+}
+function rulesHTML() {
+  return '<div class="overlay"><div class="modal rules"><div class="row" style="justify-content:space-between"><h2>How to play</h2><button class="small" data-act="closeModal">Close</button></div>' +
+    '<p><b>The story.</b> The farm has a long list of jobs to do, and some of the animals have secretly sided with the pigs. <b>Loyal animals</b> want the jobs done. <b>Pigs</b> want them ruined. Only the pigs know who is who.</p>' +
+    '<p><b>The five missions.</b> Each round, the <b>leader</b> (shown with a crown) picks a team for the next mission. The number of animals depends on the mission and how many are playing.</p>' +
+    '<p><b>Vote.</b> Everyone votes to approve or reject the team, and all votes are shown at once. More approvals than rejections and the team goes. A tie means rejected. If a team is rejected, the crown moves on and a new team is picked. <b>If five teams in a row are rejected, the pigs win.</b></p>' +
+    '<p><b>The mission.</b> Each team member secretly plays a card. Loyal animals can only play “help”. Pigs can play “help” or “sabotage”. Cards are shuffled and only the <b>number</b> of sabotages is shown, never who played them. One sabotage ruins the mission. (With 7 or more players, mission 4 needs two.)</p>' +
+    '<h3 style="margin-top:14px">Who wins</h3><ul><li><b>Loyal animals</b> win by getting three missions to succeed.</li><li><b>Pigs</b> win by getting three missions sabotaged, or five rejected teams in a row.</li></ul>' +
+    '<p>Talk a lot! Who volunteered? Who voted for a team that failed? Pigs know each other, so they can help each other, or deliberately look innocent.</p>' +
+    '<div class="refList"><div>' + roleCardHTML('loyal', 'sm') + '</div><div>' + roleCardHTML('pig', 'sm') + '</div></div>' +
+    '<p style="font-size:.82rem;color:var(--muted)">Pigs by number: 5–6 players have 2, 7–9 have 3, and 10 have 4.</p></div></div>';
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.getAttribute('data-act');
+  const v = view;
+  if (act === 'pick') {
+    if (!v || v.phase !== 'team' || v.leader !== me.id) return;
+    const id = el.getAttribute('data-id'), i = ui.picks.indexOf(id);
+    if (i >= 0) ui.picks.splice(i, 1); else if (ui.picks.length < v.teamSize) ui.picks.push(id);
+    renderTable();
+  } else if (act === 'sendTeam') { const ids = ui.picks.slice(); ui.picks = []; sendAct({ kind: 'team', ids: ids }); }
+  else if (act === 'vote') sendAct({ kind: 'vote', vote: el.getAttribute('data-v') });
+  else if (act === 'card') sendAct({ kind: 'card', card: el.getAttribute('data-c') });
+  else if (act === 'hideRole') { ui.roleHidden = true; renderTable(); }
+  else if (act === 'showRole') { ui.roleHidden = false; renderTable(); }
+  else if (act === 'tolobby') sendAct({ kind: 'tolobby' });
+  else if (act === 'hideEnd') { ui.hideEnd = true; renderOverlay(); }
+  else if (act === 'closeModal') { ui.modal = null; renderOverlay(); if (view) renderTable(); }
+  else if (act === 'removeSeat') {
+    if (!host || !net) return;
+    const id = el.getAttribute('data-id');
+    if (el.getAttribute('data-bot') === '1') { host.bots = host.bots.filter(b => b.id !== id); broadcastLobby(); renderLobby(); }
+    else { mpSend('kick', { id: id }); }
+  }
+});
+function openRules() { ui.modal = 'rules'; renderOverlay(); }
+$('createBtn').addEventListener('click', createRoom);
+$('joinBtn').addEventListener('click', () => joinRoom());
+$('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
+$('rulesBtn').addEventListener('click', openRules);
+$('lobbyRulesBtn').addEventListener('click', openRules);
+$('tableRulesBtn').addEventListener('click', openRules);
+$('leaveBtn').addEventListener('click', () => leaveToMenu('', true));
+$('tableLeaveBtn').addEventListener('click', () => leaveToMenu('', true));
+$('copyLinkBtn').addEventListener('click', () => {
+  const url = location.origin + location.pathname + '?room=' + (net ? net.code : '');
+  try { navigator.clipboard.writeText(url); $('lobbyNote').textContent = 'Invite link copied.'; } catch (e) { $('lobbyNote').textContent = url; }
+});
+$('addBotBtn').addEventListener('click', () => {
+  if (!host) return;
+  const used = {}; lobbySeats().forEach(s => { used[s.name] = 1; });
+  const name = BOT_NAMES.find(n => !used[n]) || ('Animal' + (host.bots.length + 1));
+  host.bots.push({ id: 'bot_' + rid(), name: name });
+  broadcastLobby(); renderLobby();
+});
+$('startBtn').addEventListener('click', () => {
+  if (!host || !net) return;
+  const seats = lobbySeats();
+  if (seats.length < 5 || seats.length > 10) return;
+  hostStartGame(seats);
+});
+$('practiceBtn').addEventListener('click', () => {
+  readName();
+  net = null;
+  host = { G: null, mode: 'x', bots: [], away: {}, missing: {}, botTimer: null, local: true, awayTimer: null, timers: [] };
+  const seats = [{ id: me.id, name: me.name, bot: false }];
+  for (let i = 0; i < 4; i++) seats.push({ id: 'bot_' + i, name: BOT_NAMES[i], bot: true });
+  hostStartGame(seats);
+});
+function updateMuteBtn() { const b = $('muteBtn'); b.textContent = SFX.isMuted() ? '🔇' : '🔊'; b.title = SFX.isMuted() ? 'Sound is off' : 'Sound is on'; }
+$('muteBtn').addEventListener('click', () => { SFX.setMuted(!SFX.isMuted()); updateMuteBtn(); if (!SFX.isMuted()) SFX.chime(); });
+updateMuteBtn();
+
+/* ---------- start-up ---------- */
+$('nameInput').value = loadName();
+$('heroCards').innerHTML = ['loyal', 'pig'].map((r, i) => roleCardHTML(r, 'sm').replace('class="card role sm"', 'class="card role sm" style="--rot:' + ((i * 2 - 1) * 6) + 'deg"')).join('');
+(function prefillRoom() {
+  try { const r = new URLSearchParams(location.search).get('room'); if (r) $('codeInput').value = r.toUpperCase().slice(0, 4); } catch (e) {}
+})();
+
+</script>
+</body>
+</html>
