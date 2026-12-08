@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Night on the Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --ivory:#fbf6ea; --paper:#f7f0de; --ink:#3b2a22; --muted:#7a6558; --accent:#a8472f; --accent-d:#8a3622;
+  --gold:#c8962e; --sage:#6b8250; --line:#e3d6ba; --card-shadow:0 10px 24px rgba(80,52,30,.18);
+  --serif:'Playfair Display',Georgia,'Times New Roman',serif; --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--ivory); color:var(--ink); font-family:var(--sans); }
+body {
+  background:
+    radial-gradient(1100px 600px at 8% -10%, rgba(232,196,110,.35), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(196,120,90,.18), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(120,90,50,.035) 0 1px, transparent 1px 38px),
+    repeating-linear-gradient(90deg, rgba(120,90,50,.035) 0 1px, transparent 1px 38px),
+    var(--ivory);
+  background-attachment:fixed;
+}
+.hidden { display:none !important; }
+#app { min-height:100%; padding:18px 14px 56px; display:flex; flex-direction:column; align-items:center; }
+.screen { width:min(1100px,100%); }
+h1,h2,h3 { font-family:var(--serif); margin:0; letter-spacing:-.01em; }
+.pill { display:inline-block; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:99px; padding:6px 12px; color:var(--accent-d); font-weight:600; }
+.panel { background:rgba(255,255,255,.82); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 18px 40px rgba(110,75,40,.10); backdrop-filter:blur(4px); }
+button { font-family:inherit; font-size:1rem; border-radius:14px; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; cursor:pointer; transition:transform .08s, box-shadow .15s, background .15s; }
+button:hover:not(:disabled) { box-shadow:0 6px 16px rgba(110,75,40,.16); }
+button:active:not(:disabled) { transform:translateY(1px); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent-d); font-weight:600; }
+button.primary:hover:not(:disabled) { background:var(--accent-d); }
+button.ghost { background:transparent; }
+button.small { padding:6px 11px; font-size:.85rem; border-radius:10px; }
+label.lbl { display:block; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; font-weight:600; }
+input[type=text] { width:100%; font:inherit; padding:13px 14px; border-radius:14px; border:1px solid var(--line); background:#fffdf7; color:var(--ink); }
+input[type=text]:focus { outline:2px solid rgba(168,71,47,.35); }
+select { font:inherit; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#fffdf7; color:var(--ink); }
+
+/* ---------- menu ---------- */
+.menuGrid { display:grid; grid-template-columns:1.15fr .85fr; gap:28px; align-items:center; margin-top:18px; }
+.hero h1 { font-size:clamp(2.2rem,6vw,4rem); line-height:1.02; margin:16px 0 14px; }
+.hero p { color:var(--muted); font-size:1.05rem; line-height:1.55; max-width:34em; margin:0 0 16px; }
+.heroCards { display:flex; margin-top:22px; padding-left:8px; }
+.heroCards .card { margin-left:-34px; transform:rotate(var(--rot)); }
+.heroCards .card:first-child { margin-left:0; }
+.stack { display:flex; flex-direction:column; gap:12px; }
+.divider { text-align:center; font-size:.7rem; letter-spacing:.2em; color:var(--muted); text-transform:uppercase; display:flex; align-items:center; gap:12px; }
+.divider::before,.divider::after { content:""; flex:1; height:1px; background:var(--line); }
+.statusMsg { min-height:1.3em; color:#b4452f; font-size:.92rem; }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+/* ---------- lobby ---------- */
+.lobbyGrid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:16px; }
+.codeBig { font-family:var(--serif); font-size:clamp(2.6rem,9vw,4.4rem); letter-spacing:.18em; color:var(--accent); text-align:center; margin:4px 0; }
+.seat { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:#fffdf7; margin-top:8px; }
+.seat .nm { flex:1; font-weight:600; }
+.tag { font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.modeBtns { display:flex; gap:8px; flex-wrap:wrap; }
+.modeBtns button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+/* ---------- cards ---------- */
+.card { --cw:170px; width:var(--cw); font-size:calc(var(--cw) / 15); background:var(--paper); border:2px solid var(--ink); border-radius:calc(var(--cw) * .07); padding:calc(var(--cw) * .045); position:relative; display:flex; flex-direction:column; box-shadow:var(--card-shadow); user-select:none; flex:0 0 auto; }
+.card .portrait { border:1.5px solid var(--ink); border-radius:calc(var(--cw) * .045); overflow:hidden; aspect-ratio:200/140; background:#ddd; line-height:0; }
+.card .portrait svg { width:100%; height:100%; display:block; }
+.card .rank { position:absolute; top:calc(var(--cw) * .025); left:calc(var(--cw) * .025); width:2.1em; height:2.1em; border-radius:50%; background:var(--accent); color:#fff; font-family:var(--serif); font-weight:700; display:grid; place-items:center; border:2px solid var(--paper); z-index:2; box-shadow:0 2px 5px rgba(0,0,0,.25); }
+.card .names { font-family:var(--serif); font-weight:700; text-align:center; font-size:1.02em; margin-top:.5em; line-height:1.15; }
+.card .title { text-align:center; text-transform:uppercase; letter-spacing:.14em; font-size:.6em; color:var(--accent); margin-top:.45em; font-weight:700; }
+.card .text { font-size:.76em; text-align:center; line-height:1.3; margin-top:.35em; color:#4b382e; flex:1; display:flex; align-items:center; justify-content:center; }
+.card.sm { --cw:116px; } .card.xs { --cw:84px; }
+.card.xs .text, .card.xs .title { display:none; }
+.card.sm .text { display:none; }
+.card.back { background:repeating-linear-gradient(45deg,#8a3622 0 8px,#a8472f 8px 16px); }
+.card.back::after { content:"★"; position:absolute; inset:0; display:grid; place-items:center; color:#f5dca0; font-size:calc(var(--cw) * .3); }
+.card.back > * { visibility:hidden; }
+.card.pick { cursor:pointer; }
+.card.pick:hover { transform:translateY(-6px); }
+.card.sel { transform:translateY(-14px); box-shadow:0 0 0 4px rgba(168,71,47,.55), var(--card-shadow); }
+.card.dim { opacity:.5; filter:grayscale(.5); }
+.chip { display:inline-flex; align-items:center; gap:4px; border:1.5px solid var(--ink); border-radius:8px; padding:2px 7px; font-size:.78rem; font-weight:700; color:var(--ink); }
+.chip small { font-weight:600; opacity:.8; }
+
+/* ---------- table ---------- */
+.topbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; margin-bottom:12px; }
+.topbar h2 { font-size:1.35rem; }
+.badge { background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:99px; padding:6px 12px; font-size:.82rem; }
+.opps { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:12px; }
+.opp { background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:16px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+.opp.turn { border-color:var(--accent); box-shadow:0 0 0 3px rgba(168,71,47,.25); }
+.opp.out { opacity:.55; filter:grayscale(.6); }
+.opp.targetable { cursor:pointer; border-color:var(--sage); box-shadow:0 0 0 3px rgba(107,130,80,.35); }
+.opp.targetable:hover { background:#f2f7ea; }
+.opp .hd { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.opp .nm { font-weight:700; font-family:var(--serif); }
+.seals { display:flex; gap:4px; flex-wrap:wrap; }
+.seal { width:14px; height:14px; border-radius:50%; border:2px solid var(--accent); background:transparent; }
+.seal.on { background:var(--accent); }
+.discards { display:flex; gap:4px; flex-wrap:wrap; min-height:24px; align-items:center; }
+.oppHand { display:flex; gap:8px; align-items:center; }
+.status { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.status.prot { color:#2d6a8a; } .status.out { color:#9a3b2b; } .status.turn { color:var(--accent); }
+.mid { display:grid; grid-template-columns:1fr 240px; gap:12px; margin-bottom:12px; }
+.logBox { background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:16px; padding:10px 14px; max-height:150px; overflow-y:auto; font-size:.9rem; line-height:1.45; }
+.logBox .l-out { color:#9a3b2b; font-weight:600; } .logBox .l-round { color:var(--accent-d); font-weight:700; }
+.deckBox { background:rgba(255,255,255,.75); border:1px solid var(--line); border-radius:16px; padding:10px 14px; display:flex; gap:12px; align-items:center; }
+.me { background:rgba(255,255,255,.85); border:1px solid var(--line); border-radius:20px; padding:12px 14px 16px; }
+.me.turn { border-color:var(--accent); box-shadow:0 0 0 3px rgba(168,71,47,.22); }
+.meHead { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+.hand { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; padding:14px 0 6px; min-height:120px; }
+.tray { background:#fffdf7; border:1px dashed #d8c7a3; border-radius:14px; padding:12px 14px; margin-top:8px; }
+.tray .msg { margin:0 0 8px; }
+.pickRow { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+.pickRow button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+.noteBar { background:#fff7df; border:1px solid #e9cf86; border-radius:14px; padding:10px 14px; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.noteBar .txt { flex:1; min-width:180px; }
+
+/* ---------- overlays ---------- */
+.overlay { position:fixed; inset:0; background:rgba(40,28,20,.55); display:flex; align-items:flex-start; justify-content:center; padding:20px 12px; overflow-y:auto; z-index:50; }
+.modal { background:var(--ivory); border-radius:22px; border:1px solid var(--line); padding:22px; width:min(860px,100%); box-shadow:0 30px 70px rgba(0,0,0,.35); margin:auto; }
+.reveals { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:14px 0; }
+.rev { text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.rev .nm { font-weight:700; font-family:var(--serif); }
+.rev.win .nm::after { content:" ★"; color:var(--gold); }
+.refList { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:16px; justify-items:center; margin-top:14px; }
+.refList .cnt { text-align:center; font-size:.8rem; color:var(--muted); margin-top:4px; }
+.rules p, .rules li { line-height:1.55; color:#4b382e; }
+.footer { margin-top:26px; font-size:.78rem; color:var(--muted); text-align:center; }
+
+@media (max-width:820px) {
+  .menuGrid, .lobbyGrid { grid-template-columns:1fr; }
+  .mid { grid-template-columns:1fr; }
+  .card { --cw:150px; } .card.sm { --cw:104px; } .card.xs { --cw:76px; }
+  .hand { gap:10px; }
+  .heroCards { display:none; }
+}
+
+/* sound button and played-card showcase */
+.muteBtn { position:fixed; right:14px; bottom:14px; z-index:70; width:46px; height:46px; border-radius:50%; padding:0; font-size:1.25rem; box-shadow:0 6px 16px rgba(60,40,20,.25); }
+#fxLayer { position:fixed; inset:0; z-index:60; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+.fxWrap { display:flex; flex-direction:column; align-items:center; gap:14px; animation:fxLand 2.4s ease both; }
+.card.fx { --cw:210px; box-shadow:0 0 0 5px rgba(200,150,46,.55), 0 30px 70px rgba(0,0,0,.45); }
+.fxCap { background:rgba(251,246,234,.96); border:1px solid var(--line); border-radius:99px; padding:9px 20px; font-size:1.05rem; box-shadow:0 8px 24px rgba(0,0,0,.25); text-align:center; }
+@keyframes fxLand {
+  0% { transform:translateY(-85vh) rotate(-16deg) scale(.7); opacity:0; }
+  16% { transform:translateY(0) rotate(2deg) scale(1.1); opacity:1; }
+  24% { transform:translateY(0) rotate(0) scale(1); opacity:1; }
+  86% { transform:translateY(0) scale(1); opacity:1; }
+  100% { transform:translateY(-10px) scale(.96); opacity:0; }
+}
+@media (max-width:820px) { .card.fx { --cw:170px; } }
+/* ---- secret-meeting additions ---- */
+.boards { display:flex; flex-direction:column; gap:10px; padding:14px 16px; margin-bottom:12px; }
+.trackRow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.trackName { width:104px; font-family:var(--serif); font-weight:700; font-size:.95rem; }
+.slots { display:flex; gap:6px; flex-wrap:wrap; }
+.slot { width:62px; height:46px; border-radius:10px; border:2px dashed var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:.62rem; text-align:center; color:var(--muted); line-height:1.1; background:rgba(255,255,255,.6); }
+.slot .ic { font-size:1.15rem; }
+.slot.fillSoc { background:#4f7a4a; border:2px solid #2f5a2f; color:#fff; }
+.slot.fillPig { background:#b3382c; border:2px solid #7a231a; color:#fff; }
+.slot.final { border-style:solid; border-color:var(--accent); color:var(--accent); font-weight:700; }
+.trackerDots { display:flex; gap:6px; }
+.tdot { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); background:#fff; }
+.tdot.on { background:var(--accent); border-color:var(--accent-d); }
+.seats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+.pseat { position:relative; background:rgba(255,255,255,.85); border:2px solid var(--line); border-radius:16px; padding:10px; display:flex; gap:10px; align-items:center; }
+.pseat .av { width:54px; height:54px; flex:0 0 54px; }
+.pseat .av svg { width:100%; height:100%; display:block; }
+.pseat .nm { font-family:var(--serif); font-weight:700; font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pseat .tags { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; }
+.tg { font-size:.6rem; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:99px; background:#efe6cf; color:var(--ink); font-weight:700; }
+.tg.chair { background:#e7c76a; } .tg.deputy { background:#b7cfc0; } .tg.pig { background:#b3382c; color:#fff; } .tg.nap { background:#2b2527; color:#f3d36b; } .tg.yes { background:#4f7a4a; color:#fff; } .tg.no { background:#a8472f; color:#fff; } .tg.wait { background:#fff; border:1px dashed var(--muted); color:var(--muted); } .tg.done { background:#4f7a4a; color:#fff; } .tg.lim { background:#ddd; color:#666; }
+.pseat.dead { opacity:.4; filter:grayscale(1); }
+.pseat.me { border-color:var(--gold); }
+.pseat.pick { cursor:pointer; border-color:var(--sage); box-shadow:0 0 0 3px rgba(107,130,80,.25); }
+.pseat.pick:hover { transform:translateY(-3px); }
+.pseat.sel { border-color:var(--accent); box-shadow:0 0 0 4px rgba(168,71,47,.45); transform:translateY(-3px); }
+.pseat.nolim { opacity:.55; }
+.tableLower { display:grid; grid-template-columns:1.5fr 1fr; gap:12px; align-items:start; }
+.side { display:flex; flex-direction:column; gap:12px; }
+.rolePanel { padding:14px; text-align:center; }
+.rolePanel .card { margin:8px auto; }
+.policy { width:var(--pw,110px); aspect-ratio:120/160; border-radius:10px; box-shadow:var(--card-shadow); background:#fff; display:inline-block; }
+.policy svg { width:100%; height:100%; display:block; }
+.policy.pick { cursor:pointer; transition:transform .12s; } .policy.pick:hover { transform:translateY(-6px); }
+.policy.sel { transform:translateY(-12px); box-shadow:0 0 0 4px rgba(168,71,47,.55), var(--card-shadow); }
+.policies { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
+.bigBtns { display:flex; gap:14px; justify-content:center; margin:10px 0; }
+.bigBtns button { font-size:1.3rem; padding:16px 38px; font-weight:700; border-radius:16px; }
+.bigBtns .yes { background:#4f7a4a; color:#fff; border-color:#2f5a2f; } .bigBtns .no { background:#a8472f; color:#fff; border-color:#7a2c1b; }
+.bigBtns button.sel { box-shadow:0 0 0 4px rgba(200,150,46,.6); }
+.msgBig { font-family:var(--serif); font-size:1.25rem; text-align:center; margin:4px 0 8px; }
+.card.role { --cw:170px; }
+.card.fx.role { --cw:210px; }
+.fxBig { font-family:var(--serif); font-size:2.4rem; font-weight:800; text-align:center; background:rgba(251,246,234,.97); padding:18px 36px; border-radius:22px; border:2px solid var(--gold); box-shadow:0 30px 70px rgba(0,0,0,.4); }
+.fxBig small { display:block; font-size:1rem; font-weight:500; font-family:var(--sans); color:var(--muted); margin-top:6px; }
+.fxBig.good { color:#2f5a2f; } .fxBig.bad { color:#a8472f; }
+.policy.fxp { --pw:170px; box-shadow:0 0 0 5px rgba(200,150,46,.55), 0 30px 70px rgba(0,0,0,.45); }
+@media (max-width:820px) {
+  .tableLower { grid-template-columns:1fr; }
+  .trackName { width:100%; }
+  .slot { width:50px; height:42px; }
+  .seats { grid-template-columns:repeat(2,1fr); }
+  .policy { --pw:92px; }
+  .bigBtns button { padding:14px 26px; }
+  .card.role { --cw:140px; }
+}
+.modal .card.role { margin:12px auto; display:block; }
+/* ---- one night on the farm additions ---- */
+.stage { padding:16px; margin-bottom:12px; text-align:center; }
+.stage.night { background:linear-gradient(180deg,#1b2442,#2c3a66); color:#f3ecd2; border-color:#18203d; }
+.stage.night h3 { color:#f6e7a8; }
+.stage.day { background:linear-gradient(180deg,#fff3c4,#fbe2a3); }
+.stage h3 { font-size:1.6rem; margin:2px 0 4px; }
+.stage .sub { margin:0; font-size:.95rem; opacity:.85; }
+.timerBar { height:8px; border-radius:99px; background:rgba(255,255,255,.25); margin:10px auto 0; max-width:420px; overflow:hidden; }
+.timerBar > i { display:block; height:100%; background:#f3d36b; width:100%; transition:width .25s linear; }
+.stage.day .timerBar { background:rgba(0,0,0,.1); } .stage.day .timerBar > i { background:#c8962e; }
+.timerNum { font-family:var(--serif); font-size:1.4rem; font-weight:700; margin-top:4px; }
+.centerRow { display:flex; gap:14px; justify-content:center; margin-bottom:12px; flex-wrap:wrap; }
+.cmid { text-align:center; }
+.cmid .card { --cw:84px; display:block; margin:0 auto 4px; }
+.cmid.pick .card { cursor:pointer; box-shadow:0 0 0 3px rgba(107,130,80,.4), var(--card-shadow); }
+.cmid.sel .card { box-shadow:0 0 0 4px rgba(168,71,47,.6), var(--card-shadow); transform:translateY(-6px); }
+.cmid .lab { font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.noteList { text-align:left; margin:8px 0 0; padding:0; list-style:none; }
+.noteList li { background:#fff9e0; border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:6px; font-size:.95rem; }
+.roleChip { display:inline-block; font-size:.75rem; font-weight:700; border-radius:99px; padding:3px 9px; background:#efe6cf; }
+.roleChip.pigs { background:#b3382c; color:#fff; } .roleChip.Loyal { background:#4f7a4a; color:#fff; } .roleChip.Mollie { background:#2b2527; color:#f3d36b; }
+.revGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; text-align:left; margin:12px 0; }
+.revRow { background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px; display:flex; gap:10px; align-items:center; }
+.revRow.win { border-color:#4f7a4a; box-shadow:0 0 0 3px rgba(79,122,74,.25); }
+.revRow.dead { opacity:.6; }
+.revRow .av { width:46px; height:46px; flex:0 0 46px; } .revRow .av svg { width:100%; height:100%; }
+.evList { text-align:left; font-size:.85rem; color:var(--muted); margin:8px 0; }
+.setStrip { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
+.roleCardMini { display:inline-block; vertical-align:top; }
+@media (max-width:820px) { .stage h3 { font-size:1.3rem; } }
+
+.chipWrap{display:flex;flex-wrap:wrap;gap:6px}
+.rchip{font-size:.82rem;padding:5px 10px;border-radius:999px;border:1.5px solid #cdbf9a;background:#fffdf6;color:#3b3226;cursor:pointer}
+.rchip.on.loy{background:#cfe0b0;border-color:#7a9a4a}.rchip.on.pigs{background:#f3b9b2;border-color:#c0584e}.rchip.on.mol{background:#cdd2ea;border-color:#6a74b0}
+.rchip:disabled{cursor:default;opacity:.85}
+.pigStep{display:flex;align-items:center;gap:10px;margin:4px 0}.pigStep b{min-width:18px;text-align:center}
+.roleHelp{margin-top:8px;font-size:.85rem;background:#fbf4df;border:1px solid #e0d2a4;border-radius:8px;padding:8px}
+.errNote{color:#a8281c;font-size:.88rem;margin:8px 0 0}
+button.sel{background:#e9d9a0}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- MENU -->
+<div class="screen" id="menuScreen">
+  <div class="menuGrid">
+    <div class="hero">
+      <span class="pill">One night · 3–10 players</span>
+      <h1>One Night on the Farm</h1>
+      <p>The farm falls asleep, and in the dark, cards are swapped, secrets are seen and pigs creep about. In the morning you get one vote to banish a pig. You only get one night, so listen, bluff and think fast!</p>
+      <div class="row">
+        <span class="pill">Rooms with a 4-letter code</span><span class="pill">No sign-up</span><span class="pill">Try it solo with computer animals</span>
+      </div>
+      <div class="heroCards" id="heroCards"></div>
+    </div>
+    <div class="panel stack">
+      <div>
+        <label class="lbl" for="nameInput">Your name</label>
+        <input type="text" id="nameInput" maxlength="12" autocomplete="off" placeholder="Your name">
+      </div>
+      <button class="primary" id="createBtn">＋ Create a room</button>
+      <div class="divider">or join a friend</div>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="text" id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ROOM CODE" style="text-transform:uppercase; letter-spacing:.25em; text-align:center">
+        <button id="joinBtn">Join</button>
+      </div>
+      <div class="statusMsg" id="menuStatus"></div>
+      <div class="divider">practice</div>
+      <button id="practiceBtn">Practise with 4 computer animals (5 players)</button>
+      <button class="ghost" id="rulesBtn">How to play</button>
+    </div>
+  </div>
+  <div class="footer">Characters and story from Animal Farm by George Orwell, used for a classroom game. The mechanics follow a well-known one-night social deduction game; all names, rules text and art here are our own.</div>
+</div>
+
+<!-- LOBBY -->
+<div class="screen hidden" id="lobbyScreen">
+  <div class="topbar"><h2>Waiting room</h2><div class="row"><button class="small" id="lobbyRulesBtn">How to play</button><button class="small" id="leaveBtn">Leave room</button></div></div>
+  <div class="lobbyGrid">
+    <div class="panel">
+      <label class="lbl">Room code</label>
+      <div class="codeBig" id="lobbyCode">----</div>
+      <div class="row" style="justify-content:center"><button class="small" id="copyLinkBtn">Copy invite link</button></div>
+      <p style="text-align:center;color:var(--muted);font-size:.9rem">Friends choose “Join”, then type this code (or open your invite link).</p>
+      <div id="lobbyNote" class="statusMsg" style="text-align:center"></div>
+    </div>
+    <div class="panel">
+      <label class="lbl">Seats (3 to 10 players)</label>
+      <div id="seatList"></div>
+      <div class="row" style="margin-top:12px" id="hostControls">
+        <button class="small" id="addBotBtn">＋ Add a computer animal</button>
+      </div>
+      <div style="margin-top:12px"><label class="lbl">Daytime discussion</label><div class="row" id="dayBtns"><button data-act="dayMin" data-m="3">3 min</button><button data-act="dayMin" data-m="5">5 min</button><button data-act="dayMin" data-m="8">8 min</button></div></div>
+      <div style="margin-top:12px"><label class="lbl">Which cards?</label><div id="rolePick"></div></div>
+      <p id="roleNote" style="color:var(--muted);font-size:.85rem;margin:10px 0 0"></p>
+      <div style="margin-top:16px">
+        <button class="primary" id="startBtn" style="width:100%">Start the game</button>
+        <div id="waitHost" class="hidden" style="text-align:center;color:var(--muted);padding:10px">Waiting for the host to start…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="screen hidden" id="tableScreen">
+  <div class="topbar">
+    <h2>One Night on the Farm</h2>
+    <div class="row">
+      <span class="badge" id="phaseBadge"></span>
+      <button class="small" id="tableRulesBtn">How to play</button>
+      <button class="small" id="tableLeaveBtn">Leave</button>
+    </div>
+  </div>
+  <div class="stage panel" id="stage"></div>
+  <div class="seats" id="seats"></div>
+  <div class="centerRow" id="centerRow"></div>
+  <div class="tableLower">
+    <div class="me panel" id="mePanel">
+      <div id="actionPanel"></div>
+    </div>
+    <div class="side">
+      <div class="rolePanel panel" id="rolePanel"></div>
+      <div class="logBox" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<button id="muteBtn" class="muteBtn" aria-label="Toggle sound">🔊</button>
+<div id="fxLayer"></div>
+<div id="overlayRoot"></div>
+
+<script>
+/* =========================================================
+   RULES ENGINE — "One Night on the Farm" (Animal Farm edition)
+   Pure logic, no DOM. Roles are written in our own words.
+   ========================================================= */
+const WOLVES = ['pig', 'napoleon', 'pinkeye'];            // the pig "wolf" cards
+const TEAM = { pig: 'pigs', napoleon: 'pigs', pinkeye: 'pigs', minimus: 'pigs', mollie: 'tanner' }; // everything else is 'village'
+function teamOf(role) { return TEAM[role] || 'village'; }
+
+const ROLE_SETS = (function () {
+  const s3 = ['pig', 'pig', 'benjamin', 'whymper', 'moses', 'loyal'];
+  const s4 = s3.concat(['loyal']);
+  const s5 = s4.concat(['jones']);
+  const s6 = s5.concat(['muriel']);
+  const s7 = s6.concat(['minimus']);
+  const s8 = s7.concat(['dogs']);
+  const s9 = ['pig', 'pig', 'benjamin', 'whymper', 'moses', 'jones', 'muriel', 'minimus', 'dogs', 'loyal', 'boxer', 'clover'];
+  const s10 = s9.concat(['mollie']);
+  return { 3: s3, 4: s4, 5: s5, 6: s6, 7: s7, 8: s8, 9: s9, 10: s10 };
+})();
+
+// every role a host can choose; 'multi' = can be picked more than once
+const ROLE_LIST = [
+  { key: 'pig', multi: 3 }, { key: 'napoleon' }, { key: 'pinkeye' }, { key: 'minimus' }, { key: 'squealer' },
+  { key: 'benjamin' }, { key: 'bluebell' }, { key: 'pincher' }, { key: 'oldmajor' },
+  { key: 'whymper' }, { key: 'moses' }, { key: 'cat' }, { key: 'sheep' }, { key: 'jones' }, { key: 'muriel' },
+  { key: 'jessie' }, { key: 'dogs' }, { key: 'boxer', pair: 'clover' }, { key: 'snowball' }, { key: 'mollie' }
+];
+// picks = { roles: [keys...], pigs: number of plain Pig cards }   ('boxer' in roles means the Boxer & Clover pair)
+function buildSet(n, picks) {
+  const set = [];
+  for (let i = 0; i < (picks.pigs || 0); i++) set.push('pig');
+  (picks.roles || []).forEach(r => { if (r === 'boxer') { set.push('boxer'); set.push('clover'); } else if (r !== 'pig' && r !== 'loyal' && r !== 'clover') set.push(r); });
+  const need = n + 3;
+  if (set.length > need) return { ok: false, error: 'You picked ' + set.length + ' cards but only ' + need + ' are needed for ' + n + ' players.', set: set };
+  while (set.length < need) set.push('loyal');
+  return { ok: true, set: set, fill: need - (set.filter(r => r !== 'loyal').length) };
+}
+
+const STEP_DEFS = [
+  { key: 'doppel', roles: ['squealer'], ms: 9000 },
+  { key: 'sentinel', roles: ['jessie'], ms: 8000 },
+  { key: 'pig', roles: ['pig', 'napoleon', 'pinkeye'], ms: 9000 },
+  { key: 'napoleon', roles: ['napoleon'], ms: 8000 },
+  { key: 'pinkeye', roles: ['pinkeye'], ms: 8000 },
+  { key: 'minion', roles: ['minimus'], ms: 6000 },
+  { key: 'mason', roles: ['boxer', 'clover'], ms: 7000 },
+  { key: 'benjamin', roles: ['benjamin'], ms: 16000 },
+  { key: 'bluebell', roles: ['bluebell'], ms: 9000 },
+  { key: 'pincher', roles: ['pincher'], ms: 15000 },
+  { key: 'whymper', roles: ['whymper'], ms: 12000 },
+  { key: 'cat', roles: ['cat'], ms: 16000 },
+  { key: 'moses', roles: ['moses'], ms: 14000 },
+  { key: 'sheep', roles: ['sheep'], ms: 8000 },
+  { key: 'jones', roles: ['jones'], ms: 9000 },
+  { key: 'muriel', roles: ['muriel'], ms: 6000 },
+  { key: 'oldmajor', roles: ['oldmajor'], ms: 10000 }
+];
+const ROLE_NAME = { pig: 'Pig', napoleon: 'Napoleon', pinkeye: 'Pinkeye', minimus: 'Minimus', squealer: 'Squealer', benjamin: 'Benjamin', bluebell: 'Bluebell', pincher: 'Pincher', oldmajor: 'Old Major', whymper: 'Whymper', moses: 'Moses', cat: 'The Cat', sheep: 'The Sheep', jones: 'Mr Jones', muriel: 'Muriel', jessie: 'Jessie', dogs: 'The Dogs', boxer: 'Boxer', clover: 'Clover', snowball: 'Snowball', mollie: 'Mollie', loyal: 'Loyal Animal' };
+
+function shuffleInPlace(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function byId(G, id) { return G.players.find(p => p.id === id); }
+function addNote(G, to, text, data) { G.noteSeq++; G.notes.push({ seq: G.noteSeq, to, text, data: data || null }); }
+function act(p) { return p.copy || p.orig; }
+function eff(p) { return p.become || ((p.cur === 'squealer' && p.copy) ? p.copy : p.cur); }           // what a player counts as at the end (Pincher / Snowball can change it)
+function rname(r) { return ROLE_NAME[r]; }
+
+function newGame(players, rng, opts) {
+  const n = players.length;
+  if (n < 3 || n > 10) throw new Error('Need 3-10 players');
+  opts = opts || {};
+  const set = (opts.roleSet || ROLE_SETS[n]).slice();
+  if (set.length !== n + 3) throw new Error('Role set must have ' + (n + 3) + ' cards');
+  const deal = shuffleInPlace(set.slice(), rng);
+  const avatars = shuffleInPlace([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
+  const G = {
+    rng, n, roleSet: set,
+    players: players.map((p, i) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: avatars[i], orig: deal[i], cur: deal[i], become: null, ready: false, vote: null })),
+    center: deal.slice(n), centerOrig: deal.slice(n),
+    extra: set.includes('napoleon') ? 'pig' : null, extraOrig: set.includes('napoleon') ? 'pig' : null,
+    shield: null, revealed: [], catSeen: {}, piViews: {},
+    phase: 'night', stepIdx: 0, steps: [], acted: {},
+    notes: [], noteSeq: 0, events: [], result: null, deadline: 0, dayMs: opts.dayMs || 300000
+  };
+  STEP_DEFS.forEach(d => { if (set.some(r => d.roles.includes(r))) G.steps.push(d); });
+  stepStart(G);
+  return G;
+}
+
+function curStep(G) { return G.phase === 'night' ? G.steps[G.stepIdx] : null; }
+function stepActors(G) {
+  const st = curStep(G); if (!st) return [];
+  return G.players.filter(p => st.roles.includes(act(p)) && !(G.shield === p.id && st.key !== 'sentinel')).map(p => p.id);
+}
+function shieldNote(G, to, t) { addNote(G, to, t.name + '’s card is shielded, so nothing happens.'); }
+
+function stepStart(G) {
+  const st = curStep(G); if (!st) return;
+  G.acted = {};
+  const actors = stepActors(G);
+  if (st.key === 'doppel') { /* waits for a choice */ }
+  else if (st.key === 'pig') {
+    const wolves = G.players.filter(p => WOLVES.includes(act(p)));
+    actors.forEach(id => {
+      const others = wolves.filter(p => p.id !== id);
+      if (others.length) { addNote(G, id, 'The other pigs: ' + others.map(p => p.name).join(', ') + '.', { type: 'allies', ids: others.map(p => p.id) }); G.acted[id] = true; }
+      else addNote(G, id, 'You are the only pig! You may peek at one of the three middle cards.');
+    });
+  } else if (st.key === 'minion') {
+    const pigs = G.players.filter(p => WOLVES.includes(act(p)));
+    actors.forEach(id => { addNote(G, id, pigs.length ? 'The pigs are: ' + pigs.map(p => p.name).join(', ') + '.' : 'There are no pigs among the players — they are in the middle!', { type: 'pigs', ids: pigs.map(p => p.id) }); G.acted[id] = true; });
+  } else if (st.key === 'mason') {
+    const ms = G.players.filter(p => act(p) === 'boxer' || act(p) === 'clover');
+    actors.forEach(id => { const o = ms.filter(p => p.id !== id); addNote(G, id, o.length ? 'Your partner is ' + o.map(p => p.name + ' (' + rname(act(p)) + ')').join(', ') + '.' : 'Your partner is in the middle of the table.', { type: 'allies', ids: o.map(p => p.id) }); G.acted[id] = true; });
+  } else if (st.key === 'muriel') {
+    actors.forEach(id => { addNote(G, id, 'You woke in the night. Your card is now: ' + rname(byId(G, id).cur) + '.'); G.acted[id] = true; });
+  }
+}
+
+function submitNight(G, pid, a) {
+  const st = curStep(G);
+  if (!st) return { ok: false, error: 'Not night' };
+  if (!stepActors(G).includes(pid)) return { ok: false, error: 'Not your step' };
+  if (G.acted[pid]) return { ok: false, error: 'Already done' };
+  const me = byId(G, pid);
+  if (a.skip) { G.acted[pid] = true; return { ok: true }; }
+  const ci = x => Number.isInteger(x) && x >= 0 && x < 3;
+  const other = id => { const t = byId(G, id); return (t && t.id !== pid) ? t : null; };
+  switch (st.key) {
+    case 'doppel': {
+      const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+      me.copy = t.orig;
+      addNote(G, pid, 'You copied ' + t.name + ': ' + rname(t.orig) + '. You are now ' + rname(t.orig) + ' too!');
+      G.events.push(me.name + ' (Squealer) copied ' + t.name + ' (' + rname(t.orig) + ').');
+      break;
+    }
+    case 'sentinel': {
+      const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+      G.shield = t.id;
+      addNote(G, pid, 'You put a shield on ' + t.name + '’s card. Nobody can look at it or move it.');
+      G.events.push(me.name + ' (Jessie) shielded ' + t.name + '.');
+      break;
+    }
+    case 'pig': {
+      const others = G.players.filter(p => WOLVES.includes(act(p)) && p.id !== pid);
+      if (others.length) return { ok: false, error: 'You are not alone' };
+      if (!ci(a.center)) return { ok: false, error: 'Choose a middle card' };
+      addNote(G, pid, 'Middle card ' + (a.center + 1) + ' is: ' + rname(G.center[a.center]) + '.');
+      G.events.push(me.name + ' (' + rname(me.orig) + ') peeked at middle card ' + (a.center + 1) + '.');
+      break;
+    }
+    case 'napoleon': {
+      const t = other(a.target); if (!t) return { ok: false, error: 'Choose another animal' };
+      if (G.shield === t.id) { shieldNote(G, pid, t); G.events.push(me.name + ' (Napoleon) tried to change ' + t.name + ', but they were shielded.'); break; }
+      const tmp = t.cur; t.cur = G.extra; G.extra = tmp;
+      addNote(G, pid, 'You turned ' + t.name + ' into a pig!');
+      G.events.push(me.name + ' (Napoleon) turned ' + t.name + ' into a pig.');
+      break;
+    }
+    case 'pinkeye': {
+      const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+      if (G.shield === t.id) { shieldNote(G, pid, t); break; }
+      addNote(G, pid, t.name + ' holds: ' + rname(t.cur) + '.', { type: 'role', id: t.id, role: t.cur });
+      G.events.push(me.name + ' (Pinkeye) looked at ' + t.name + '’s card.');
+      break;
+    }
+    case 'benjamin':
+      if (a.player) {
+        const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+        if (G.shield === t.id) shieldNote(G, pid, t);
+        else addNote(G, pid, t.name + ' holds: ' + rname(t.cur) + '.', { type: 'role', id: t.id, role: t.cur });
+        G.events.push(me.name + ' (Benjamin) looked at ' + t.name + '’s card.');
+      } else if (Array.isArray(a.centers) && a.centers.length === 2 && ci(a.centers[0]) && ci(a.centers[1]) && a.centers[0] !== a.centers[1]) {
+        addNote(G, pid, 'Middle cards ' + (a.centers[0] + 1) + ' and ' + (a.centers[1] + 1) + ' are: ' + rname(G.center[a.centers[0]]) + ' and ' + rname(G.center[a.centers[1]]) + '.');
+        G.events.push(me.name + ' (Benjamin) looked at two middle cards.');
+      } else return { ok: false, error: 'Choose one animal or two middle cards' };
+      break;
+    case 'bluebell':
+      if (!ci(a.center)) return { ok: false, error: 'Choose a middle card' };
+      addNote(G, pid, 'Middle card ' + (a.center + 1) + ' is: ' + rname(G.center[a.center]) + '.');
+      G.events.push(me.name + ' (Bluebell) looked at middle card ' + (a.center + 1) + '.');
+      break;
+    case 'pincher': {
+      const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+      G.piViews[pid] = (G.piViews[pid] || 0) + 1;
+      if (G.shield === t.id) { shieldNote(G, pid, t); }
+      else {
+        const r = t.cur;
+        if (WOLVES.includes(r) || r === 'mollie') {
+          me.become = r;
+          addNote(G, pid, t.name + ' holds: ' + rname(r) + '! You are now ' + (r === 'mollie' ? 'Mollie' : 'a pig') + ' too, and your night is over.');
+          G.events.push(me.name + ' (Pincher) looked at ' + t.name + ' and became ' + rname(r) + '.');
+          G.acted[pid] = true; return { ok: true };
+        }
+        addNote(G, pid, t.name + ' holds: ' + rname(r) + '.', { type: 'role', id: t.id, role: r });
+        G.events.push(me.name + ' (Pincher) looked at ' + t.name + '’s card.');
+      }
+      if (G.piViews[pid] >= 2) break;
+      return { ok: true };                                  // may look at a second animal
+    }
+    case 'whymper': {
+      const t = other(a.target); if (!t) return { ok: false, error: 'Choose another animal' };
+      if (G.shield === t.id) { shieldNote(G, pid, t); G.events.push(me.name + ' (Whymper) tried to swap with ' + t.name + ', but they were shielded.'); break; }
+      const tmp = me.cur; me.cur = t.cur; t.cur = tmp;
+      addNote(G, pid, 'You swapped cards with ' + t.name + '. Your new card is: ' + rname(me.cur) + '.', { type: 'role', id: pid, role: me.cur });
+      G.events.push(me.name + ' (Whymper) swapped with ' + t.name + '.');
+      break;
+    }
+    case 'cat': {
+      if (G.catSeen[pid] === undefined) {
+        if (!ci(a.center)) return { ok: false, error: 'Choose a middle card first' };
+        G.catSeen[pid] = a.center;
+        addNote(G, pid, 'Middle card ' + (a.center + 1) + ' is: ' + rname(G.center[a.center]) + '. You may swap it with any animal’s card, even your own.');
+        return { ok: true };
+      }
+      const t = byId(G, a.swap); if (!t) return { ok: false, error: 'Choose an animal to swap with' };
+      const i = G.catSeen[pid];
+      if (G.shield === t.id) { shieldNote(G, pid, t); G.events.push(me.name + ' (The Cat) tried to swap with ' + t.name + ', but they were shielded.'); break; }
+      const tmp = t.cur; t.cur = G.center[i]; G.center[i] = tmp;
+      addNote(G, pid, 'You swapped middle card ' + (i + 1) + ' with ' + (t.id === pid ? 'your own card' : t.name + '’s card') + '.');
+      G.events.push(me.name + ' (The Cat) swapped middle card ' + (i + 1) + ' with ' + (t.id === pid ? 'their own card' : t.name + '’s card') + '.');
+      break;
+    }
+    case 'moses': {
+      const x = byId(G, a.a), y = byId(G, a.b);
+      if (!x || !y || x.id === y.id || x.id === pid || y.id === pid) return { ok: false, error: 'Choose two other animals' };
+      if (G.shield === x.id || G.shield === y.id) { addNote(G, pid, 'One of those cards is shielded, so nothing happens.'); G.events.push(me.name + ' (Moses) tried to swap ' + x.name + ' and ' + y.name + ', but one was shielded.'); break; }
+      const tmp = x.cur; x.cur = y.cur; y.cur = tmp;
+      addNote(G, pid, 'You swapped the cards of ' + x.name + ' and ' + y.name + '.');
+      G.events.push(me.name + ' (Moses) swapped ' + x.name + ' and ' + y.name + '.');
+      break;
+    }
+    case 'sheep': {
+      if (a.dir !== 'left' && a.dir !== 'right') return { ok: false, error: 'Choose left or right' };
+      const mv = G.players.filter(p => p.id !== pid && p.id !== G.shield);
+      const cards = mv.map(p => p.cur);
+      if (a.dir === 'left') cards.push(cards.shift()); else cards.unshift(cards.pop());
+      mv.forEach((p, i) => { p.cur = cards[i]; });
+      addNote(G, pid, 'You made everyone else’s card move one seat ' + a.dir + '.');
+      G.events.push(me.name + ' (The Sheep) moved everyone else’s cards one seat ' + a.dir + '.');
+      break;
+    }
+    case 'jones': {
+      if (!ci(a.center)) return { ok: false, error: 'Choose a middle card' };
+      const tmp = me.cur; me.cur = G.center[a.center]; G.center[a.center] = tmp;
+      addNote(G, pid, 'You swapped your card with middle card ' + (a.center + 1) + ', without looking.');
+      G.events.push(me.name + ' (Mr Jones) swapped with middle card ' + (a.center + 1) + '.');
+      break;
+    }
+    case 'oldmajor': {
+      const t = other(a.player); if (!t) return { ok: false, error: 'Choose another animal' };
+      if (G.shield === t.id) { shieldNote(G, pid, t); break; }
+      const r = t.cur;
+      if (WOLVES.includes(r) || r === 'mollie') { addNote(G, pid, t.name + ' holds: ' + rname(r) + '. You quietly turn the card back over, so nobody else sees.', { type: 'role', id: t.id, role: r }); }
+      else { G.revealed.push({ id: t.id, role: r }); addNote(G, pid, t.name + ' holds: ' + rname(r) + '. You turn their card face up for everyone to see.'); }
+      G.events.push(me.name + ' (Old Major) looked at ' + t.name + '’s card.');
+      break;
+    }
+    default: return { ok: false, error: 'Nothing to do' };
+  }
+  G.acted[pid] = true;
+  return { ok: true };
+}
+
+function advanceStep(G) {
+  if (G.phase !== 'night') return;
+  G.stepIdx++;
+  if (G.stepIdx >= G.steps.length) { G.phase = 'day'; G.deadline = 0; G.players.forEach(p => { p.ready = false; }); }
+  else stepStart(G);
+}
+function setReady(G, pid, ready) {
+  if (G.phase !== 'day') return { ok: false, error: 'Not day' };
+  const p = byId(G, pid); if (!p) return { ok: false };
+  p.ready = ready !== false;
+  if (G.players.every(x => x.ready)) startVote(G);
+  return { ok: true };
+}
+function startVote(G) {
+  if (G.phase !== 'day') return;
+  G.phase = 'vote'; G.players.forEach(p => { p.vote = null; });
+}
+function castVote(G, pid, target) {
+  if (G.phase !== 'vote') return { ok: false, error: 'Not voting' };
+  const p = byId(G, pid), t = byId(G, target);
+  if (!p || !t || t.id === pid) return { ok: false, error: 'Choose another animal' };
+  if (p.vote) return { ok: false, error: 'Already voted' };
+  p.vote = t.id;
+  if (G.players.every(x => x.vote)) resolve(G);
+  return { ok: true };
+}
+function forceResolve(G) {
+  if (G.phase !== 'vote') return;
+  G.players.forEach(p => { if (!p.vote) { const o = G.players.filter(x => x.id !== p.id); p.vote = o[Math.floor(G.rng() * o.length)].id; } });
+  resolve(G);
+}
+
+function resolve(G) {
+  // Snowball: if a pig votes for him, he is driven over to the pigs' side
+  const turned = [];
+  G.players.forEach(v => {
+    if (WOLVES.includes(eff(v))) { const t = byId(G, v.vote); if (t && t.cur === 'snowball' && !t.become) turned.push(t.id); }
+  });
+  turned.forEach(id => { const t = byId(G, id); if (!t.become) { t.become = 'pig'; G.events.push(t.name + ' (Snowball) was pointed at by a pig and turned to the pigs’ side.'); } });
+  const counts = {}; G.players.forEach(p => { counts[p.id] = 0; });
+  G.players.forEach(p => { counts[p.vote]++; });
+  const max = Math.max.apply(null, Object.values(counts));
+  let dead = max <= 1 ? [] : G.players.filter(p => counts[p.id] === max).map(p => p.id);
+  const hunterKills = [];
+  dead.slice().forEach(id => { const p = byId(G, id); if (p.cur === 'dogs' && !dead.includes(p.vote)) { dead.push(p.vote); hunterKills.push(p.vote); } });
+  const deadP = dead.map(id => byId(G, id));
+  const tannerDead = deadP.some(p => eff(p) === 'mollie');
+  const wolves = G.players.filter(p => WOLVES.includes(eff(p))), minions = G.players.filter(p => eff(p) === 'minimus');
+  let village, pigs;
+  if (wolves.length) { village = deadP.some(p => WOLVES.includes(eff(p))); pigs = !village && !tannerDead; }
+  else if (minions.length) { const nonMin = deadP.some(p => eff(p) !== 'minimus'); pigs = nonMin && !tannerDead; village = !nonMin; }
+  else { village = deadP.length === 0; pigs = false; }
+  const winners = G.players.filter(p => { const t = teamOf(eff(p)); return (t === 'village' && village) || (t === 'pigs' && pigs) || (t === 'tanner' && tannerDead); }).map(p => p.id);
+  let text;
+  if (tannerDead && !village) text = 'Mollie got what she wanted — she was thrown off the farm!';
+  else if (village) text = wolves.length ? 'A pig was banished — the loyal animals win!' : (deadP.length ? 'Only the Minion paid the price — the loyal animals win.' : 'There were no pigs among you, and nobody was banished. The loyal animals win!');
+  else if (pigs) text = 'No pig was banished — the pigs win!';
+  else text = 'Nobody wins this time.';
+  G.result = { counts, dead, hunterKills, village, pigs, tanner: tannerDead, winners, text };
+  G.phase = 'end';
+}
+
+/* ---------- what each player is allowed to see ---------- */
+function viewFor(G, pid, now) {
+  const me = byId(G, pid);
+  const st = curStep(G);
+  const amActor = !!st && stepActors(G).includes(pid) && !G.acted[pid];
+  const v = {
+    n: G.n, phase: G.phase, roleSet: G.roleSet.slice(), hasExtra: !!G.extraOrig,
+    meId: pid, myOrig: me ? me.orig : null, myActs: me ? act(me) : null,
+    stepIdx: G.stepIdx, stepTotal: G.steps.length,
+    msLeft: G.deadline ? Math.max(0, G.deadline - (now || Date.now())) : 0,
+    myStep: amActor ? st.key : null,
+    myState: amActor ? { catSeen: G.catSeen[pid] !== undefined, piViews: G.piViews[pid] || 0, lone: st.key === 'pig' ? !G.players.some(p => WOLVES.includes(act(p)) && p.id !== pid) : false } : null,
+    players: G.players.map(p => ({ id: p.id, name: p.name, bot: p.bot, avatar: p.avatar, ready: G.phase === 'day' ? p.ready : false, voted: G.phase === 'vote' ? !!p.vote : false })),
+    myVote: me && G.phase === 'vote' ? me.vote : null,
+    revealed: (G.phase === 'night') ? [] : G.revealed.map(x => ({ id: x.id, role: x.role })),
+    shield: (G.phase === 'night') ? null : G.shield,
+    notes: G.notes.filter(x => x.to === pid).map(x => ({ seq: x.seq, text: x.text })),
+    reveal: null
+  };
+  if (G.phase === 'end') {
+    v.reveal = {
+      players: G.players.map(p => ({ id: p.id, orig: p.orig, cur: p.cur, eff: eff(p), copy: p.copy || null, vote: p.vote })),
+      center: G.center.slice(), centerOrig: G.centerOrig.slice(), extra: G.extra, extraOrig: G.extraOrig, shield: G.shield,
+      result: G.result, events: G.events.slice()
+    };
+  }
+  return v;
+}
+
+/* ---------- simple computer-controlled animals ---------- */
+function botKnowledge(G, id) {
+  const pigs = new Set(), allies = new Set();
+  G.notes.filter(n => n.to === id && n.data).forEach(n => {
+    if (n.data.type === 'role' && n.data.id !== id && (WOLVES.includes(n.data.role))) pigs.add(n.data.id);
+    if (n.data.type === 'pigs') n.data.ids.forEach(x => pigs.add(x));
+    if (n.data.type === 'allies') n.data.ids.forEach(x => allies.add(x));
+  });
+  return { pigs, allies };
+}
+function botAction(G, id) {
+  const rng = G.rng, p = byId(G, id), pick = a => a[Math.floor(rng() * a.length)];
+  const others = G.players.filter(x => x.id !== id);
+  if (G.phase === 'night') {
+    const st = curStep(G); if (!st || !stepActors(G).includes(id) || G.acted[id]) return null;
+    switch (st.key) {
+      case 'sentinel': case 'doppel': return { kind: 'night', player: pick(others).id };
+      case 'pig': return { kind: 'night', center: Math.floor(rng() * 3) };
+      case 'napoleon': { const np = others.filter(x => !WOLVES.includes(x.cur)); return { kind: 'night', target: pick(np.length ? np : others).id }; }
+      case 'pinkeye': return { kind: 'night', player: pick(others).id };
+      case 'benjamin': return rng() < 0.7 ? { kind: 'night', player: pick(others).id } : { kind: 'night', centers: [0, 1 + Math.floor(rng() * 2)] };
+      case 'bluebell': return { kind: 'night', center: Math.floor(rng() * 3) };
+      case 'pincher': return (G.piViews[id] ? rng() < 0.5 : false) ? { kind: 'night', skip: true } : { kind: 'night', player: pick(others).id };
+      case 'whymper': return rng() < 0.6 ? { kind: 'night', target: pick(others).id } : { kind: 'night', skip: true };
+      case 'cat': if (G.catSeen[id] === undefined) return { kind: 'night', center: Math.floor(rng() * 3) }; return rng() < 0.6 ? { kind: 'night', swap: pick(G.players).id } : { kind: 'night', skip: true };
+      case 'moses': { const a = pick(others); const b = pick(others.filter(x => x.id !== a.id)); return rng() < 0.7 ? { kind: 'night', a: a.id, b: b.id } : { kind: 'night', skip: true }; }
+      case 'sheep': return rng() < 0.8 ? { kind: 'night', dir: rng() < 0.5 ? 'left' : 'right' } : { kind: 'night', skip: true };
+      case 'jones': return { kind: 'night', center: Math.floor(rng() * 3) };
+      case 'oldmajor': return { kind: 'night', player: pick(others).id };
+    }
+    return null;
+  }
+  if (G.phase === 'day') return p.ready ? null : { kind: 'ready' };
+  if (G.phase === 'vote') {
+    if (p.vote) return null;
+    const k = botKnowledge(G, id);
+    let pool = others;
+    if (WOLVES.includes(eff(p)) || p.orig === 'minimus' || WOLVES.includes(act(p))) { const v = others.filter(x => !WOLVES.includes(x.cur) && !WOLVES.includes(x.orig) && x.cur !== 'minimus'); if (v.length && rng() < 0.9) pool = v; }
+    else { const known = others.filter(x => k.pigs.has(x.id)); if (known.length && rng() < 0.85) pool = known; else { const nonAlly = others.filter(x => !k.allies.has(x.id)); if (nonAlly.length) pool = nonAlly; } }
+    return { kind: 'vote', target: pick(pool).id };
+  }
+  return null;
+}
+function applyAction(G, pid, a) {
+  switch (a.kind) {
+    case 'night': return submitNight(G, pid, a);
+    case 'ready': return setReady(G, pid, a.ready);
+    case 'vote': return castVote(G, pid, a.target);
+  }
+  return { ok: false, error: 'Unknown action' };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { newGame, submitNight, advanceStep, setReady, startVote, castVote, forceResolve, viewFor, botAction, applyAction, stepActors, curStep, buildSet, ROLE_SETS, ROLE_LIST, WOLVES, teamOf, byId, STEP_DEFS };
+
+</script>
+<script>
+/* =========================================================
+   ART — hand-built SVG portraits for each card type.
+   All original drawings (simple flat style), nothing traced
+   from any published artwork.
+   ========================================================= */
+const INK = '#2b2420';
+function S(w) { return 'stroke="' + INK + '" stroke-width="' + (w || 2.4) + '" stroke-linejoin="round" stroke-linecap="round"'; }
+function G(x, y, s, inner) { return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' + inner + '</g>'; }
+function eye(x, y, r) { r = r || 3.4; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.35) + '" cy="' + (y - r * 0.4) + '" r="' + (r * 0.35) + '" fill="#fff"/>'; }
+
+/* ---- pigs ---- */
+function pigHead(o) {
+  o = o || {};
+  const skin = o.skin || '#f0b6b0', ear = o.ear || '#e59a98', snout = o.snout || '#f6cfc9';
+  let s = '';
+  s += '<path d="M-28,-14 L-40,-42 L-10,-30 Z" fill="' + ear + '" ' + S() + '/>';
+  s += '<path d="M28,-14 L40,-42 L10,-30 Z" fill="' + ear + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="0" rx="34" ry="31" fill="' + skin + '" ' + S() + '/>';
+  if (o.patch) s += '<path d="M-6,-30 Q0,-14 -4,2 L4,2 Q0,-14 6,-30 Z" fill="' + o.patch + '"/>';
+  if (o.cheekTufts) {
+    s += '<path d="M-33,2 Q-46,6 -42,16 Q-36,12 -31,12 Z" fill="' + o.cheekTufts + '" ' + S(1.8) + '/>';
+    s += '<path d="M33,2 Q46,6 42,16 Q36,12 31,12 Z" fill="' + o.cheekTufts + '" ' + S(1.8) + '/>';
+  }
+  s += '<ellipse cx="0" cy="12" rx="17" ry="12" fill="' + snout + '" ' + S() + '/>';
+  s += '<ellipse cx="-6" cy="12" rx="2.4" ry="3.4" fill="' + INK + '"/><ellipse cx="6" cy="12" rx="2.4" ry="3.4" fill="' + INK + '"/>';
+  if (o.tusks) {
+    s += '<path d="M-14,20 Q-20,28 -14,32 Q-12,26 -10,21 Z" fill="#fbf6e6" ' + S(1.6) + '/>';
+    s += '<path d="M14,20 Q20,28 14,32 Q12,26 10,21 Z" fill="#fbf6e6" ' + S(1.6) + '/>';
+  }
+  s += eye(-14, -6, o.eyeR || 3.4) + eye(14, -6, o.eyeR || 3.4);
+  if (o.brows === 'stern') s += '<path d="M-22,-16 L-8,-11" ' + S(3) + ' fill="none"/><path d="M22,-16 L8,-11" ' + S(3) + ' fill="none"/>';
+  if (o.brows === 'bushy') s += '<ellipse cx="-14" cy="-14" rx="10" ry="4.5" fill="#f4f1ea" ' + S(1.6) + ' transform="rotate(-8 -14 -14)"/><ellipse cx="14" cy="-14" rx="10" ry="4.5" fill="#f4f1ea" ' + S(1.6) + ' transform="rotate(8 14 -14)"/>';
+  if (o.brows === 'soft') s += '<path d="M-21,-14 Q-14,-18 -7,-14" ' + S(2) + ' fill="none"/><path d="M21,-14 Q14,-18 7,-14" ' + S(2) + ' fill="none"/>';
+  if (o.smile) s += '<path d="M-10,22 Q0,30 10,22" ' + S(2.2) + ' fill="none"/>';
+  if (o.beard) s += '<path d="M-14,26 Q0,48 14,26 Q0,34 -14,26 Z" fill="' + o.beard + '" ' + S(1.8) + '/>';
+  return s;
+}
+function medal(x, y) {
+  return '<g transform="translate(' + x + ',' + y + ')"><path d="M-7,-14 L0,6 L7,-14 Z" fill="#3f7a4a" ' + S(1.8) + '/><circle cx="0" cy="8" r="7" fill="#e7b93c" ' + S(1.8) + '/><path d="M0,3.5 L1.6,7 L5.2,7.3 L2.5,9.6 L3.4,13 L0,11 L-3.4,13 L-2.5,9.6 L-5.2,7.3 L-1.6,7 Z" fill="#fff4c9"/></g>';
+}
+const PIGS = {
+  napoleon: () => pigHead({ skin: '#3d3638', ear: '#2b2527', snout: '#8c6d6f', tusks: true, brows: 'stern', patch: '#e9e4da', eyeR: 3.2 }) + medal(0, 40),
+  major:    () => pigHead({ skin: '#e9c2bd', ear: '#d9a8a5', snout: '#f3d6d1', brows: 'bushy', beard: '#f4f1ea', tusks: false }),
+  squealer: () => pigHead({ skin: '#f3b4ae', ear: '#e49893', snout: '#f8d0ca', smile: true, brows: 'soft', eyeR: 2.6 }),
+  minimus:  () => pigHead({ skin: '#eeb0ab', ear: '#df9490', snout: '#f6cdc8', smile: false, brows: 'soft' }) +
+            '<g transform="translate(30,-4) rotate(18)"><path d="M0,0 Q4,-16 16,-30 Q12,-14 5,2 Z" fill="#f7f2e4" ' + S(1.6) + '/><path d="M0,0 L-2,7 L5,4 Z" fill="' + INK + '"/></g>',
+  snowball: () => pigHead({ skin: '#f7ddd8', ear: '#eabbb5', snout: '#fbe6e1', brows: 'soft', smile: true }) +
+            '<path d="M-48,-34 L-26,-40 L-24,-24 L-46,-18 Z" fill="#f4f0e2" ' + S(1.6) + '/><path d="M-43,-32 L-30,-35 M-43,-27 L-29,-30" ' + S(1.2) + ' fill="none"/>'
+};
+
+/* ---- horses, donkey, goat ---- */
+function horseHead(o) {
+  const coat = o.coat, muzzle = o.muzzle || '#d8c3a6', mane = o.mane || '#2b2420';
+  let s = '';
+  s += '<path d="M-17,-42 L-27,-66 L-5,-50 Z" fill="' + coat + '" ' + S() + '/><path d="M17,-42 L27,-66 L5,-50 Z" fill="' + coat + '" ' + S() + '/>';
+  s += '<path d="M-18,-48 Q0,-72 18,-48 Q10,-40 0,-42 Q-10,-40 -18,-48 Z" fill="' + mane + '" ' + S(2) + '/>';
+  s += '<path d="M-22,-44 Q-30,0 -19,34 Q0,46 19,34 Q30,0 22,-44 Q0,-54 -22,-44 Z" fill="' + coat + '" ' + S() + '/>';
+  if (o.blaze) s += '<path d="M-5,-46 Q0,-18 -3,22 L3,22 Q0,-18 5,-46 Z" fill="' + o.blaze + '"/>';
+  s += '<ellipse cx="0" cy="30" rx="17" ry="12" fill="' + muzzle + '" ' + S() + '/>';
+  s += '<ellipse cx="-7" cy="31" rx="2.6" ry="3.4" fill="' + INK + '"/><ellipse cx="7" cy="31" rx="2.6" ry="3.4" fill="' + INK + '"/>';
+  s += eye(-17, -14, 3.6) + eye(17, -14, 3.6);
+  if (o.ribbon) s += '<g transform="translate(14,-52)"><path d="M0,0 L-14,-8 L-14,8 Z" fill="' + o.ribbon + '" ' + S(1.8) + '/><path d="M0,0 L14,-8 L14,8 Z" fill="' + o.ribbon + '" ' + S(1.8) + '/><circle r="3.5" fill="' + o.ribbon + '" ' + S(1.8) + '/></g>';
+  return s;
+}
+function donkeyHead() {
+  let s = '';
+  s += '<ellipse cx="-22" cy="-44" rx="9" ry="28" fill="#8d8a86" ' + S() + ' transform="rotate(-18 -22 -44)"/><ellipse cx="-22" cy="-44" rx="4.5" ry="20" fill="#e4b8b0" transform="rotate(-18 -22 -44)"/>';
+  s += '<ellipse cx="22" cy="-44" rx="9" ry="28" fill="#8d8a86" ' + S() + ' transform="rotate(18 22 -44)"/><ellipse cx="22" cy="-44" rx="4.5" ry="20" fill="#e4b8b0" transform="rotate(18 22 -44)"/>';
+  s += '<path d="M-24,-30 Q-30,4 -19,34 Q0,46 19,34 Q30,4 24,-30 Q0,-42 -24,-30 Z" fill="#8d8a86" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="28" rx="18" ry="13" fill="#efe7da" ' + S() + '/>';
+  s += '<ellipse cx="-7" cy="29" rx="2.6" ry="3.4" fill="' + INK + '"/><ellipse cx="7" cy="29" rx="2.6" ry="3.4" fill="' + INK + '"/>';
+  // sleepy, knowing eyes
+  s += '<path d="M-23,-10 Q-17,-16 -11,-10 Z" fill="#fff" ' + S(1.8) + '/><circle cx="-17" cy="-11" r="2.2" fill="' + INK + '"/>';
+  s += '<path d="M23,-10 Q17,-16 11,-10 Z" fill="#fff" ' + S(1.8) + '/><circle cx="17" cy="-11" r="2.2" fill="' + INK + '"/>';
+  s += '<path d="M-24,-12 L-10,-12 M24,-12 L10,-12" ' + S(2.4) + ' fill="none"/>';
+  return s;
+}
+function goatHead() {
+  let s = '';
+  s += '<path d="M-14,-34 Q-24,-58 -36,-52 Q-30,-40 -22,-28 Z" fill="#d6b45a" ' + S(1.8) + '/><path d="M14,-34 Q24,-58 36,-52 Q30,-40 22,-28 Z" fill="#d6b45a" ' + S(1.8) + '/>';
+  s += '<ellipse cx="-36" cy="-8" rx="13" ry="6" fill="#f2eee6" ' + S() + ' transform="rotate(20 -36 -8)"/><ellipse cx="36" cy="-8" rx="13" ry="6" fill="#f2eee6" ' + S() + ' transform="rotate(-20 36 -8)"/>';
+  s += '<path d="M-23,-30 Q-27,6 -16,30 Q0,40 16,30 Q27,6 23,-30 Q0,-40 -23,-30 Z" fill="#f2eee6" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="24" rx="14" ry="10" fill="#f8f4ec" ' + S() + '/>';
+  s += '<ellipse cx="-5" cy="23" rx="2.2" ry="3" fill="' + INK + '"/><ellipse cx="5" cy="23" rx="2.2" ry="3" fill="' + INK + '"/>';
+  s += '<ellipse cx="-13" cy="-8" rx="6" ry="4.6" fill="#e9c75a" ' + S(1.6) + '/><rect x="-14.5" y="-11" width="3" height="6" fill="' + INK + '"/>';
+  s += '<ellipse cx="13" cy="-8" rx="6" ry="4.6" fill="#e9c75a" ' + S(1.6) + '/><rect x="11.5" y="-11" width="3" height="6" fill="' + INK + '"/>';
+  s += '<path d="M-7,34 Q0,60 7,34 Q0,42 -7,34 Z" fill="#f2eee6" ' + S(1.8) + '/>';
+  return s;
+}
+
+/* ---- sheep, dogs, raven, humans ---- */
+function sheepHead() {
+  let s = '';
+  const wool = [[-30, -22], [-12, -34], [12, -34], [30, -22], [-38, -2], [38, -2], [-30, 18], [30, 18], [0, -26], [-22, -8], [22, -8]];
+  wool.forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="16" fill="#f6f1e4" ' + S(2) + '/>'; });
+  s += '<ellipse cx="-24" cy="2" rx="12" ry="6" fill="#3d3532" ' + S(1.8) + ' transform="rotate(25 -24 2)"/><ellipse cx="24" cy="2" rx="12" ry="6" fill="#3d3532" ' + S(1.8) + ' transform="rotate(-25 24 2)"/>';
+  s += '<path d="M-17,-14 Q-20,22 0,34 Q20,22 17,-14 Q0,-24 -17,-14 Z" fill="#4a403b" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="22" rx="8" ry="5.5" fill="#6b5d56"/><ellipse cx="-3" cy="22" rx="1.4" ry="1.8" fill="' + INK + '"/><ellipse cx="3" cy="22" rx="1.4" ry="1.8" fill="' + INK + '"/>';
+  s += '<circle cx="-8" cy="-2" r="4.4" fill="#fff"/><circle cx="8" cy="-2" r="4.4" fill="#fff"/><circle cx="-8" cy="-1.5" r="2.2" fill="' + INK + '"/><circle cx="8" cy="-1.5" r="2.2" fill="' + INK + '"/>';
+  return s;
+}
+function dogHead(o) {
+  let s = '';
+  s += '<ellipse cx="-27" cy="-4" rx="11" ry="22" fill="' + o.ear + '" ' + S() + ' transform="rotate(14 -27 -4)"/><ellipse cx="27" cy="-4" rx="11" ry="22" fill="' + o.ear + '" ' + S() + ' transform="rotate(-14 27 -4)"/>';
+  s += '<ellipse cx="0" cy="0" rx="25" ry="24" fill="' + o.coat + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="14" rx="14" ry="11" fill="' + o.muzzle + '" ' + S() + '/>';
+  s += '<ellipse cx="0" cy="8" rx="5.5" ry="4" fill="' + INK + '"/>';
+  s += '<path d="M0,12 L0,18 M-6,19 Q0,24 6,19" ' + S(1.8) + ' fill="none"/>';
+  s += eye(-11, -6, 3.2) + eye(11, -6, 3.2);
+  s += '<path d="M-17,-13 L-6,-9 M17,-13 L6,-9" ' + S(2.6) + ' fill="none"/>'; // fierce brows
+  // spiked collar
+  s += '<path d="M-22,24 Q0,36 22,24 L22,31 Q0,43 -22,31 Z" fill="#4a3a30" ' + S(1.8) + '/>';
+  [-15, -7.5, 0, 7.5, 15].forEach((x, i) => { const y = 34 + (i === 2 ? 3 : (i % 2 ? 0.5 : -0.5)); s += '<path d="M' + (x - 2.4) + ',' + (y - 2) + ' L' + x + ',' + (y + 6) + ' L' + (x + 2.4) + ',' + (y - 2) + ' Z" fill="#d9d4c8" ' + S(1) + '/>'; });
+  return s;
+}
+function ravenHead() {
+  let s = '';
+  s += '<path d="M-26,-22 Q-36,-44 -12,-36 Z" fill="#26222a" ' + S(1.6) + '/><path d="M26,-22 Q36,-44 12,-36 Z" fill="#26222a" ' + S(1.6) + '/>';
+  s += '<ellipse cx="0" cy="0" rx="30" ry="29" fill="#2c2833" ' + S() + '/>';
+  s += '<path d="M-14,-2 Q-6,-14 0,-18 Q6,-14 14,-2 L8,10 Q0,50 0,52 Q0,50 -8,10 Z" fill="#8b6f3c" ' + S() + '/>';
+  s += '<path d="M0,-12 L0,30" ' + S(1.4) + ' fill="none"/>';
+  s += '<circle cx="-16" cy="-8" r="5.2" fill="#e9dca8" ' + S(1.6) + '/><circle cx="16" cy="-8" r="5.2" fill="#e9dca8" ' + S(1.6) + '/><circle cx="-16" cy="-8" r="2.6" fill="' + INK + '"/><circle cx="16" cy="-8" r="2.6" fill="' + INK + '"/>';
+  s += '<path d="M-20,-26 Q-4,-34 0,-28 Q4,-34 20,-26" stroke="#5a5463" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  return s;
+}
+function manHead(o) {
+  let s = '';
+  s += '<ellipse cx="0" cy="2" rx="27" ry="30" fill="' + (o.skin || '#e8b08a') + '" ' + S() + '/>';
+  if (o.hat === 'jones') {
+    s += '<path d="M-27,-4 Q-26,-14 0,-14 Q26,-14 27,-4 Q0,-8 -27,-4 Z" fill="#8a6a45" ' + S() + '/>';
+    s += '<path d="M-17,-12 Q-18,-44 0,-46 Q18,-44 17,-12 Q0,-8 -17,-12 Z" fill="#9b7a50" ' + S() + '/>';
+    s += '<path d="M-17,-16 Q0,-11 17,-16" ' + S(3) + ' fill="none" stroke="#5a4129"/>';
+  } else if (o.hat === 'bowler') {
+    s += '<path d="M-34,-8 Q0,-4 34,-8 Q30,-14 0,-14 Q-30,-14 -34,-8 Z" fill="#26222a" ' + S() + '/>';
+    s += '<path d="M-22,-10 Q-22,-46 0,-46 Q22,-46 22,-10 Q0,-6 -22,-10 Z" fill="#332e37" ' + S() + '/>';
+  }
+  s += eye(-10, -2, 3) + eye(10, -2, 3);
+  s += '<path d="M-17,-9 L-6,-7 M17,-9 L6,-7" ' + S(2.2) + ' fill="none"/>';
+  s += '<ellipse cx="0" cy="8" rx="6.5" ry="6" fill="' + (o.nose || '#d77b6a') + '" ' + S(1.8) + '/>';
+  if (o.beard) s += '<path d="M-27,6 Q-30,44 0,48 Q30,44 27,6 Q22,26 0,24 Q-22,26 -27,6 Z" fill="' + o.beard + '" ' + S(2) + '/>';
+  if (o.stache) s += '<path d="M-17,18 Q-8,10 0,16 Q8,10 17,18 Q8,22 0,20 Q-8,22 -17,18 Z" fill="' + o.stache + '" ' + S(1.8) + '/>';
+  if (o.tie) s += '<path d="M-6,32 L6,32 L9,50 L0,56 L-9,50 Z" fill="#a63a2a" ' + S(1.8) + '/>';
+  return s;
+}
+
+/* ---- composed portraits (viewBox 0 0 200 140) ---- */
+function burst(color) {
+  let s = '<g opacity="0.22">';
+  for (let i = 0; i < 14; i++) {
+    const a1 = (i * 360 / 14) * Math.PI / 180, a2 = ((i + 0.5) * 360 / 14) * Math.PI / 180;
+    s += '<path d="M100,150 L' + (100 + 300 * Math.cos(a1)).toFixed(1) + ',' + (150 + 300 * Math.sin(a1)).toFixed(1) + ' L' + (100 + 300 * Math.cos(a2)).toFixed(1) + ',' + (150 + 300 * Math.sin(a2)).toFixed(1) + ' Z" fill="' + color + '"/>';
+  }
+  return s + '</g>';
+}
+function portrait(bg, rays, body) {
+  return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="200" height="140" fill="' + bg + '"/>' + burst(rays) +
+         '<rect x="0" y="118" width="200" height="22" fill="rgba(43,36,32,0.16)"/>' + body + '</svg>';
+}
+function single(inner) { return G(100, 70, 1.05, inner); }
+function pair(a, b) { return G(58, 76, 0.8, a) + G(142, 78, 0.8, b); }
+
+const ART = {
+  spy:        portrait('#b8b5a2', '#ffffff', pair(ravenHead(), horseHead({ coat: '#f2ede2', muzzle: '#e8ddc9', mane: '#e8e2d2', ribbon: '#c0392b' }))),
+  guard:      portrait('#c9d8ad', '#ffffff', G(52, 84, 0.62, sheepHead()) + G(148, 84, 0.62, sheepHead()) + G(100, 72, 0.95, sheepHead())),
+  priest:     portrait('#e7d19f', '#ffffff', pair(donkeyHead(), goatHead())),
+  baron:      portrait('#e3b49b', '#ffffff', pair(horseHead({ coat: '#6a4a36', mane: '#241c18', blaze: '#f4efe6' }), horseHead({ coat: '#b98757', muzzle: '#e0c9a2', mane: '#5a3a24' }))),
+  handmaid:   portrait('#a9c2d6', '#ffffff', pair(dogHead({ coat: '#c58b4e', ear: '#5a3a22', muzzle: '#e6c79a' }), dogHead({ coat: '#3a3330', ear: '#241f1c', muzzle: '#b0865a' }))),
+  prince:     portrait('#edbcbb', '#ffffff', pair(PIGS.squealer(), PIGS.minimus())),
+  chancellor: portrait('#e5c670', '#ffffff', pair(PIGS.snowball(), manHead({ hat: 'bowler', skin: '#ecc3a2', stache: '#3a2f2a', tie: true, nose: '#e0907d' }))),
+  king:       portrait('#c7a8c6', '#ffffff', single(manHead({ hat: 'jones', beard: '#9a8d7c', nose: '#c9594a', skin: '#e0a47e' }))),
+  countess:   portrait('#d6c48a', '#ffffff', single(PIGS.major())),
+  princess:   portrait('#b94a3a', '#ffd9a0', single(PIGS.napoleon()))
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = { ART };
+
+</script>
+<script>
+/* ---- artwork for the secret-roles game (reuses the head builders from the Farm Letter art) ---- */
+const AV_BG = ['#c9d8ad', '#e3b49b', '#e7d19f', '#a9c2d6', '#c7a8c6', '#d6c48a', '#b8b5a2', '#b7cfc0', '#e8c3a0', '#cfd3e6'];
+const AV_HEADS = [
+  () => sheepHead(),
+  () => horseHead({ coat: '#6a4a36', mane: '#241c18', blaze: '#f4efe6' }),
+  () => horseHead({ coat: '#b98757', muzzle: '#e0c9a2', mane: '#5a3a24' }),
+  () => horseHead({ coat: '#9a9a9c', muzzle: '#cfcfd2', mane: '#6c6c70' }),
+  () => donkeyHead(),
+  () => goatHead(),
+  () => dogHead({ coat: '#c58b4e', ear: '#5a3a22', muzzle: '#e6c79a' }),
+  () => dogHead({ coat: '#3a3330', ear: '#241f1c', muzzle: '#b0865a' }),
+  () => ravenHead(),
+  () => dogHead({ coat: '#eadfcb', ear: '#b89d7a', muzzle: '#f6ecd9' })
+];
+function avatarSVG(i) {
+  i = ((i % 10) + 10) % 10;
+  return '<svg viewBox="-56 -56 112 112" xmlns="http://www.w3.org/2000/svg"><circle r="54" fill="' + AV_BG[i] + '" stroke="' + INK + '" stroke-width="3"/>' + G(0, 2, 0.95, AV_HEADS[i]()) + '</svg>';
+}
+
+</script>
+<script>
+/* ---- role artwork for One Night on the Farm (reuses the head builders from the Farm Letter art + avatars from art2) ---- */
+
+function catHead() {
+  let s = '';
+  s += '<path d="M-26,-14 L-24,-42 L-6,-24 Z" fill="#d89a56" ' + S() + '/><path d="M26,-14 L24,-42 L6,-24 Z" fill="#d89a56" ' + S() + '/>';
+  s += '<path d="M-22,-18 L-21,-33 L-11,-24 Z" fill="#f0b8b0"/><path d="M22,-18 L21,-33 L11,-24 Z" fill="#f0b8b0"/>';
+  s += '<ellipse cx="0" cy="0" rx="28" ry="24" fill="#e0a560" ' + S() + '/>';
+  s += '<path d="M-8,-22 L-6,-12 M0,-23 L0,-12 M8,-22 L6,-12" ' + S(2) + ' fill="none"/>';
+  s += '<ellipse cx="-11" cy="-3" rx="5" ry="6" fill="#d6e48a" ' + S(1.6) + '/><ellipse cx="11" cy="-3" rx="5" ry="6" fill="#d6e48a" ' + S(1.6) + '/>';
+  s += '<ellipse cx="-11" cy="-3" rx="1.7" ry="5" fill="' + INK + '"/><ellipse cx="11" cy="-3" rx="1.7" ry="5" fill="' + INK + '"/>';
+  s += '<path d="M-3,8 L3,8 L0,12 Z" fill="#e58a8a" ' + S(1) + '/><path d="M0,12 Q-4,18 -9,15 M0,12 Q4,18 9,15" ' + S(1.6) + ' fill="none"/>';
+  s += '<path d="M-14,10 L-36,6 M-14,14 L-36,16 M14,10 L36,6 M14,14 L36,16" ' + S(1.2) + ' fill="none"/>';
+  return s;
+}
+const ROLE_ART = {
+  pig:      portrait('#e7a9a0', '#ffffff', single(pigHead({ skin: '#f3b4ae', ear: '#e49893', snout: '#f8d0ca', brows: 'stern', smile: true }))),
+  squealer: portrait('#edbcbb', '#ffffff', single(PIGS.squealer())),
+  benjamin: portrait('#e7d19f', '#ffffff', single(donkeyHead())),
+  whymper:  portrait('#e5c670', '#ffffff', single(manHead({ hat: 'bowler', skin: '#ecc3a2', stache: '#3a2f2a', tie: true, nose: '#e0907d' }))),
+  moses:    portrait('#b8b5a2', '#ffffff', single(ravenHead())),
+  jones:    portrait('#c7a8c6', '#ffffff', single(manHead({ hat: 'jones', beard: '#9a8d7c', nose: '#c9594a', skin: '#e0a47e' }))),
+  muriel:   portrait('#d6c48a', '#ffffff', single(goatHead())),
+  dogs:     portrait('#a9c2d6', '#ffffff', pair(dogHead({ coat: '#c58b4e', ear: '#5a3a22', muzzle: '#e6c79a' }), dogHead({ coat: '#3a3330', ear: '#241f1c', muzzle: '#b0865a' }))),
+  boxer:    portrait('#e3b49b', '#ffffff', single(horseHead({ coat: '#6a4a36', mane: '#241c18', blaze: '#f4efe6' }))),
+  clover:   portrait('#e8c3a0', '#ffffff', single(horseHead({ coat: '#b98757', muzzle: '#e0c9a2', mane: '#5a3a24' }))),
+  mollie:   portrait('#cfd3e6', '#ffffff', single(horseHead({ coat: '#f2ede2', muzzle: '#e8ddc9', mane: '#e8e2d2', ribbon: '#c0392b' }))),
+  napoleon: portrait('#b9a9ac', '#ffffff', single(PIGS.napoleon())),
+  pinkeye:  portrait('#e8b3b0', '#ffffff', single(pigHead({ skin: '#f1b6b0', ear: '#e39a94', snout: '#f7cfca', brows: 'soft', smile: true, eyeR: 2.2 }))),
+  minimus:  portrait('#ecbab6', '#ffffff', single(PIGS.minimus())),
+  snowball: portrait('#e6d3d0', '#ffffff', single(PIGS.snowball())),
+  oldmajor: portrait('#e3c9c4', '#ffffff', single(PIGS.major())),
+  bluebell: portrait('#a9c2d6', '#ffffff', single(dogHead({ coat: '#d9b878', ear: '#8a6a3a', muzzle: '#f0e0b8' }))),
+  pincher:  portrait('#b4bfcf', '#ffffff', single(dogHead({ coat: '#7a6a5c', ear: '#4a3d33', muzzle: '#c9b49a' }))),
+  jessie:   portrait('#9fb3c8', '#ffffff', single(dogHead({ coat: '#2f2a28', ear: '#1c1917', muzzle: '#8a7a68' }))),
+  cat:      portrait('#e3c58f', '#ffffff', single(catHead())),
+  sheep:    portrait('#d7e0c0', '#ffffff', single(sheepHead())),
+  loyal:    portrait('#c9d8ad', '#ffffff', G(52, 84, 0.62, sheepHead()) + G(148, 84, 0.62, sheepHead()) + G(100, 72, 0.95, sheepHead()))
+};
+const ROLE_INFO = {
+  pig:      { team: 'Pigs', night: 'Find the other pig. If you are the only one, peek at one middle card.', goal: 'Stay hidden. You win if no pig is banished.' },
+  squealer: { team: 'Loyal', night: 'Copy another animal’s role. You become that role and act as it later in the night.', goal: 'You count as the role you copied, so you win with that side.' },
+  benjamin: { team: 'Loyal', night: 'Look at one animal’s card, or two of the middle cards.', goal: 'Help banish a pig.' },
+  whymper:  { team: 'Loyal', night: 'Swap your card with another animal’s, then look at your new card.', goal: 'Your new card decides your side. Help banish a pig, if you are not one now.' },
+  moses:    { team: 'Loyal', night: 'Swap the cards of two other animals. You do not look.', goal: 'Help banish a pig.' },
+  jones:    { team: 'Loyal', night: 'Swap your card with a middle card, without looking at it.', goal: 'You may no longer be what you started as. Work it out.' },
+  muriel:   { team: 'Loyal', night: 'At the end of the night, look at your own card to see if it changed.', goal: 'Help banish a pig.' },
+  dogs:     { team: 'Loyal', night: 'You sleep through the night.', goal: 'If you are banished, the animal you voted for is banished too. Help banish a pig.' },
+  boxer:    { team: 'Loyal', night: 'Find your partner, Clover (if they are in play).', goal: 'Help banish a pig.' },
+  clover:   { team: 'Loyal', night: 'Find your partner, Boxer (if they are in play).', goal: 'Help banish a pig.' },
+  mollie:   { team: 'Mollie', night: 'You sleep through the night.', goal: 'You win only if you are banished. Make them suspect you!' },
+  napoleon: { team: 'Pigs', night: 'You wake with the other pigs, then turn one other animal into a pig by swapping their card with a spare pig card.', goal: 'Stay hidden. You win if no pig is banished. A spare pig card sits outside the game.' },
+  pinkeye:  { team: 'Pigs', night: 'You wake with the other pigs, then look at one other animal’s card.', goal: 'Stay hidden. You win if no pig is banished.' },
+  minimus:  { team: 'Pigs', night: 'You see who the pigs are, but they do not know you.', goal: 'Help the pigs. If no pig is among the players, you win by getting someone else banished.' },
+  snowball: { team: 'Loyal', night: 'You sleep through the night.', goal: 'You are loyal… until a pig votes for you. Then you turn to the pigs’ side (even though you were just doing your job)!' },
+  oldmajor: { team: 'Loyal', night: 'Look at one animal’s card. If it is not a pig or Mollie, turn it face up for everyone.', goal: 'Help banish a pig. Your face-up card is public, so everyone can trust it.' },
+  bluebell: { team: 'Loyal', night: 'Look at one middle card.', goal: 'Help banish a pig.' },
+  pincher:  { team: 'Loyal', night: 'Look at one animal’s card, then one more. If you see a pig or Mollie, you join that side and stop.', goal: 'Help banish a pig, unless you turned into one.' },
+  jessie:   { team: 'Loyal', night: 'Put a shield on another animal. Nobody can look at or move their card tonight.', goal: 'Help banish a pig.' },
+  cat:      { team: 'Loyal', night: 'Look at one middle card. You may swap it with any animal’s card, even your own.', goal: 'Help banish a pig, unless your swap changed your side.' },
+  sheep:    { team: 'Loyal', night: 'Make everyone else’s card move one seat left or right. Yours stays put.', goal: 'Help banish a pig. Nobody knows where anything has ended up!' },
+  loyal:    { team: 'Loyal', night: 'You sleep through the night.', goal: 'Help banish a pig.' }
+};
+const ROLE_TEAM_CLASS = { Pigs: 'pig', Loyal: 'done', Mollie: 'nap' };
+
+</script>
+<script>
+/* =========================================================
+   SOUND — all synthesised in the browser (no audio files)
+   ========================================================= */
+const SFX = (function () {
+  let ctx = null, master = null, noiseBuf = null;
+  let muted = false;
+  try { muted = localStorage.getItem('farmLetterMuted') === '1'; } catch (e) {}
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.8;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ctx = null; }
+  }
+  function ok() { return ctx && !muted && ctx.state !== 'closed'; }
+
+  // a voiced sound: source oscillator through formant filters, with pitch glide and vibrato
+  function voice(o) {
+    if (!ok()) return;
+    const t0 = ctx.currentTime + (o.at || 0), dur = o.dur;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || 'sawtooth';
+    osc.frequency.setValueAtTime(o.f0, t0);
+    (o.glide || []).forEach(g => osc.frequency.linearRampToValueAtTime(g[1], t0 + g[0] * dur));
+    if (o.vib) {
+      const l = ctx.createOscillator(), lg = ctx.createGain();
+      l.frequency.value = o.vib; lg.gain.value = o.vibDepth || 8;
+      l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + dur + 0.05);
+    }
+    const out = ctx.createGain();
+    const peak = o.gain || 0.4, a = o.attack || 0.02, r = o.release || 0.08;
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(peak, t0 + a);
+    out.gain.setValueAtTime(peak, t0 + Math.max(a, dur - r));
+    out.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    if (o.trem) {
+      const tg = ctx.createGain(); tg.gain.value = 1;
+      const l = ctx.createOscillator(), lg = ctx.createGain();
+      l.frequency.value = o.trem; lg.gain.value = o.tremDepth || 0.5;
+      l.connect(lg); lg.connect(tg.gain); l.start(t0); l.stop(t0 + dur + 0.05);
+      out.connect(tg); tg.connect(master);
+    } else out.connect(master);
+    (o.formants || [[800, 6, 1]]).forEach(f => {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f[0]; bp.Q.value = f[1];
+      const g = ctx.createGain(); g.gain.value = f[2];
+      osc.connect(bp); bp.connect(g); g.connect(out);
+    });
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function noise(o) {
+    if (!ok()) return;
+    const t0 = ctx.currentTime + (o.at || 0), dur = o.dur;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = o.ftype || 'bandpass';
+    f.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    f.Q.value = o.q || 1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(o.gain || 0.3, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.05);
+  }
+  function tone(freq, at, dur, gain, type) {
+    voice({ f0: freq, dur: dur, at: at, type: type || 'triangle', gain: gain || 0.25, attack: 0.01, release: dur * 0.7, formants: [[freq * 2, 0.7, 1], [freq, 0.7, 0.6]] });
+  }
+
+  /* ----- animals ----- */
+  function sheep(at) { // "baaa"
+    at = at || 0;
+    voice({ at: at, dur: 0.9, f0: 330, glide: [[0.1, 400], [0.6, 360], [1, 300]], vib: 28, vibDepth: 22, trem: 24, tremDepth: 0.45, gain: 0.5, attack: 0.05, release: 0.2, formants: [[900, 7, 1], [1500, 8, 0.7], [2600, 8, 0.3]] });
+  }
+  function donkey() { // hee-haw
+    voice({ dur: 0.55, f0: 520, glide: [[0.3, 760], [1, 600]], vib: 9, vibDepth: 18, gain: 0.42, attack: 0.04, release: 0.1, formants: [[1100, 5, 1], [2300, 6, 0.6]] });
+    voice({ at: 0.6, dur: 0.75, f0: 300, glide: [[0.5, 260], [1, 230]], vib: 12, vibDepth: 14, gain: 0.5, attack: 0.03, release: 0.12, formants: [[700, 5, 1], [1400, 6, 0.6]] });
+  }
+  function horse() { // whinny
+    voice({ dur: 1.2, f0: 500, glide: [[0.12, 1050], [0.45, 900], [0.75, 760], [1, 420]], vib: 22, vibDepth: 40, trem: 16, tremDepth: 0.35, gain: 0.4, attack: 0.04, release: 0.2, formants: [[1200, 5, 1], [2400, 6, 0.8]] });
+    noise({ dur: 0.9, f0: 2200, q: 0.8, gain: 0.08, attack: 0.1 });
+  }
+  function dogs() { // woof woof
+    [0, 0.34].forEach((t, i) => {
+      voice({ at: t, dur: 0.2, f0: i ? 360 : 300, glide: [[0.3, i ? 280 : 240], [1, 150]], gain: 0.7, attack: 0.008, release: 0.1, formants: [[600, 4, 1], [1200, 5, 0.8], [2200, 6, 0.3]] });
+      noise({ at: t, dur: 0.12, f0: 1600, q: 0.7, gain: 0.35, attack: 0.004 });
+    });
+    voice({ at: 0.7, dur: 0.22, f0: 380, glide: [[0.3, 300], [1, 160]], gain: 0.65, attack: 0.008, release: 0.1, formants: [[600, 4, 1], [1200, 5, 0.8]] });
+    noise({ at: 0.7, dur: 0.12, f0: 1600, q: 0.7, gain: 0.3, attack: 0.004 });
+  }
+  function oink() {
+    [0, 0.28].forEach(t => voice({ at: t, dur: 0.2, f0: 190, glide: [[0.2, 150], [1, 240]], vib: 40, vibDepth: 14, gain: 0.55, attack: 0.01, release: 0.06, formants: [[420, 8, 1], [1500, 9, 0.7], [2300, 8, 0.3]] }));
+    noise({ at: 0, dur: 0.12, f0: 1200, q: 1, gain: 0.1 });
+  }
+  function squeal() {
+    voice({ dur: 0.7, f0: 900, glide: [[0.2, 1500], [0.6, 1100], [1, 700]], vib: 30, vibDepth: 60, gain: 0.3, attack: 0.02, release: 0.15, formants: [[1800, 6, 1], [3000, 8, 0.5]] });
+  }
+  function grunt(deep) { // old boar
+    voice({ dur: 0.7, f0: deep ? 95 : 130, glide: [[0.3, deep ? 80 : 110], [1, deep ? 70 : 90]], vib: 34, vibDepth: 6, gain: 0.7, attack: 0.04, release: 0.2, formants: [[300, 6, 1], [900, 7, 0.6]] });
+    voice({ at: 0.55, dur: 0.6, f0: deep ? 85 : 110, glide: [[1, deep ? 65 : 80]], vib: 30, vibDepth: 5, gain: 0.6, attack: 0.04, release: 0.2, formants: [[280, 6, 1], [800, 7, 0.6]] });
+  }
+  function caw() {
+    [0, 0.32].forEach(t => {
+      voice({ at: t, dur: 0.26, f0: 700, glide: [[0.3, 820], [1, 480]], vib: 50, vibDepth: 40, gain: 0.35, attack: 0.01, release: 0.08, formants: [[1300, 4, 1], [2600, 5, 0.6]] });
+      noise({ at: t, dur: 0.22, f0: 2400, q: 0.9, gain: 0.12 });
+    });
+  }
+  function scratchPlan() { // quill scratch and two pings
+    noise({ dur: 0.35, f0: 3500, f1: 6500, q: 2, gain: 0.12, attack: 0.05 });
+    noise({ at: 0.15, dur: 0.3, f0: 5500, f1: 3000, q: 2, gain: 0.1, attack: 0.05 });
+    tone(880, 0.5, 0.35, 0.2); tone(1318, 0.65, 0.5, 0.18);
+  }
+  function jones() { // gruff farmer
+    voice({ dur: 0.45, f0: 120, glide: [[0.4, 150], [1, 85]], vib: 17, vibDepth: 6, gain: 0.8, attack: 0.03, release: 0.15, formants: [[500, 4, 1], [1000, 5, 0.9], [2400, 6, 0.4]] });
+    voice({ at: 0.5, dur: 0.5, f0: 110, glide: [[1, 75]], vib: 15, vibDepth: 5, gain: 0.75, attack: 0.03, release: 0.18, formants: [[450, 4, 1], [900, 5, 0.9], [2200, 6, 0.4]] });
+    noise({ dur: 0.9, f0: 400, q: 0.6, gain: 0.05 });
+  }
+  function napoleon() { // ominous boom and low horn
+    noise({ dur: 0.9, ftype: 'lowpass', f0: 300, f1: 60, q: 1, gain: 0.7, attack: 0.005 });
+    voice({ dur: 1.4, f0: 110, glide: [[1, 98]], type: 'sawtooth', gain: 0.45, attack: 0.12, release: 0.5, formants: [[220, 3, 1], [440, 4, 0.8], [880, 5, 0.4]] });
+    voice({ at: 0.05, dur: 1.4, f0: 165, glide: [[1, 147]], type: 'sawtooth', gain: 0.3, attack: 0.15, release: 0.5, formants: [[330, 3, 1], [660, 4, 0.6]] });
+  }
+
+  /* ----- general effects ----- */
+  function flip() { noise({ dur: 0.16, f0: 1800, f1: 5200, q: 0.8, gain: 0.22, attack: 0.02 }); noise({ at: 0.14, dur: 0.07, ftype: 'lowpass', f0: 900, q: 0.7, gain: 0.25, attack: 0.003 }); }
+  function chime() { tone(784, 0, 0.35, 0.2); tone(1047, 0.13, 0.5, 0.2); }
+  function out() { tone(392, 0, 0.3, 0.25, 'triangle'); tone(294, 0.22, 0.3, 0.25, 'triangle'); tone(196, 0.45, 0.6, 0.28, 'triangle'); }
+  function roundWin() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, 0.22)); }
+  function gameWin() { [523, 659, 784, 1047, 784, 1047, 1318].forEach((f, i) => tone(f, i * 0.15, i === 6 ? 0.9 : 0.3, 0.24)); sheep(1.4); }
+
+  const map = { spy: caw, guard: sheep, priest: donkey, baron: horse, handmaid: dogs, prince: oink, chancellor: scratchPlan, king: jones, countess: () => grunt(true), princess: napoleon };
+  function play(card) { if (!ok()) return; flip(); const f = map[card]; if (f) setTimeout(f, 220); }
+
+  /* ----- secret-meeting sounds ----- */
+  function vote(passed) {
+    for (let i = 0; i < 5; i++) noise({ at: i * 0.09, dur: 0.08, ftype: 'lowpass', f0: 500, q: 0.8, gain: 0.22, attack: 0.003 });
+    if (passed) { tone(523, 0.55, 0.3, 0.22); tone(784, 0.7, 0.5, 0.22); }
+    else { voice({ at: 0.55, dur: 0.5, f0: 140, glide: [[1, 90]], gain: 0.35, attack: 0.02, release: 0.2, formants: [[300, 3, 1], [600, 4, 0.5]] }); }
+  }
+  function enactSoc() { [659, 880, 1175, 1568].forEach((f, i) => tone(f, i * 0.1, 0.5, 0.2)); }
+  function enactPig() { grunt(true); voice({ at: 0.1, dur: 1.0, f0: 98, glide: [[1, 82]], gain: 0.4, attack: 0.1, release: 0.4, formants: [[200, 3, 1], [400, 4, 0.6]] }); tone(233, 0.5, 0.7, 0.18, 'sawtooth'); }
+  function banish() { voice({ dur: 0.7, f0: 500, glide: [[1, 120]], gain: 0.3, attack: 0.02, release: 0.2, formants: [[900, 4, 1]] }); noise({ at: 0.7, dur: 0.5, ftype: 'lowpass', f0: 250, f1: 50, gain: 0.8, attack: 0.004 }); }
+  function pigWin() { napoleon(); oink(); setTimeout(() => { if (ok()) { grunt(true); } }, 900); }
+  function veto() { noise({ dur: 0.25, f0: 3000, f1: 800, q: 1, gain: 0.3 }); tone(220, 0.1, 0.4, 0.22, 'sawtooth'); }
+  function reveal() { tone(660, 0, 0.25, 0.2); tone(990, 0.12, 0.4, 0.2); }
+
+  /* ----- night / day sounds ----- */
+  function owl() { [0, 0.55].forEach((t, k) => voice({ at: t, dur: 0.45, f0: k ? 330 : 380, glide: [[0.2, k ? 360 : 420], [1, k ? 280 : 330]], type: 'sine', gain: 0.4, attack: 0.08, release: 0.2, vib: 6, vibDepth: 6, formants: [[500, 3, 1], [900, 4, 0.4]] })); }
+  function tick() { tone(740, 0, 0.1, 0.12, 'sine'); }
+  function rooster() {
+    [[0, 0.25, 520, 800], [0.3, 0.2, 700, 920], [0.55, 0.2, 820, 650], [0.8, 0.7, 640, 980]].forEach(a => voice({ at: a[0], dur: a[1], f0: a[2], glide: [[0.5, a[3]], [1, a[2] * 0.8]], vib: 20, vibDepth: 30, gain: 0.35, attack: 0.02, release: 0.08, formants: [[1100, 4, 1], [2200, 5, 0.6]] }));
+  }
+  function gong() { tone(110, 0, 2.2, 0.4, 'sine'); tone(165, 0, 1.8, 0.2, 'sine'); noise({ dur: 0.5, ftype: 'lowpass', f0: 600, f1: 120, gain: 0.3, attack: 0.003 }); }
+
+  return {
+    init: init, owl: owl, tick: tick, rooster: rooster, gong: gong, flip: flip, chime: chime, out: out, roundWin: roundWin, gameWin: gameWin,
+    vote: vote, enactSoc: enactSoc, enactPig: enactPig, banish: banish, pigWin: pigWin, veto: veto, reveal: reveal,
+    sheep: sheep, oink: oink, dogs: dogs, caw: caw,
+    isMuted: () => muted,
+    setMuted: (m) => { muted = !!m; try { localStorage.setItem('farmLetterMuted', muted ? '1' : '0'); } catch (e) {} if (!muted) init(); }
+  };
+})();
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => SFX.init(), { passive: true }));
+
+</script>
+<script>
+/* =========================================================
+   APP — One Night on the Farm: screens, rendering, online rooms
+   The room creator is the host: they run the game; every
+   other device sends its choices and receives only what that
+   player is allowed to see.
+   ========================================================= */
+const SUPABASE_URL = 'https://xzeffadrttqlsblpgsip.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rrp36CosoXeNYWmLQKgIpg_URS4bSbW'; // publishable key: designed to be public
+const CODE_CHARS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so a code can never spell a word
+const MAX_ROOM = 10;
+const MIN_PLAYERS = 3;
+const BOT_NAMES = ['Daisy', 'Pip', 'Bramble', 'Hazel', 'Rusty', 'Poppy', 'Clover', 'Mabel', 'Thistle'];
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function $(id) { return document.getElementById(id); }
+function rid() { return Math.random().toString(36).slice(2, 10); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- state ---------- */
+let me = { id: rid(), name: '' };
+let net = null;      // online connection
+let host = null;     // host-side game control
+let lobby = { mode: 'x', bots: [], inGame: false, dayMin: 5, cfg: { auto: true, pigs: 2, roles: [] } };
+let view = null;     // latest view of the game for this player
+let ui = { roleInfo: null, picks: [], centers: [], modal: null, key: '', roleHidden: false, lastPhase: null, lastStep: -1, hideEnd: false };
+let rcvAt = 0;
+let sbClient = null;
+
+function getClient() {
+  if (sbClient) return sbClient;
+  try {
+    if (window.supabase && window.supabase.createClient) {
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 10 } } });
+    }
+  } catch (e) { console.warn('Supabase client failed to start', e); }
+  return sbClient;
+}
+function loadName() { try { return localStorage.getItem('farmLetterName') || ''; } catch (e) { return ''; } }
+function saveName(n) { try { localStorage.setItem('farmLetterName', n); } catch (e) {} }
+function cleanName(s) { return ((s || '').replace(/[<>&"]/g, '').trim().slice(0, 12)) || 'Player'; }
+function setStatus(msg) { $('menuStatus').textContent = msg || ''; }
+function showScreen(id) { ['menuScreen', 'lobbyScreen', 'tableScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+/* =========================================================
+   NETWORK
+   ========================================================= */
+function mpSend(event, payload) {
+  if (!net || !net.channel) return;
+  try { const p = net.channel.send({ type: 'broadcast', event: event, payload: payload }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function myPresence() { return { id: me.id, name: me.name, host: net.isHost, ts: net.ts }; }
+function readRoster() {
+  if (!net || !net.channel) return [];
+  const st = net.channel.presenceState();
+  const seen = {};
+  Object.keys(st).forEach(k => (st[k] || []).forEach(m => { if (m && m.id) seen[m.id] = m; }));
+  const list = Object.keys(seen).map(k => seen[k]);
+  list.sort((a, b) => ((b.host ? 1 : 0) - (a.host ? 1 : 0)) || (a.ts - b.ts) || (a.id < b.id ? -1 : 1));
+  return list;
+}
+
+function wireChannel(ch) {
+  const live = () => net && net.channel === ch;
+  ch.on('presence', { event: 'sync' }, () => { if (live()) onPresenceSync(); });
+  ch.on('broadcast', { event: 'lobby' }, (m) => {
+    if (!live() || net.isHost || !m || !m.payload) return;
+    lobby = { mode: 'x', bots: m.payload.bots || [], inGame: !!m.payload.inGame, dayMin: m.payload.dayMin || 5, cfg: m.payload.cfg || { auto: true, pigs: 2, roles: [] } };
+    renderLobby();
+  });
+  ch.on('broadcast', { event: 'view' }, (m) => { if (live() && m && m.payload && m.payload.to === me.id) applyView(m.payload.view); });
+  ch.on('broadcast', { event: 'act' }, (m) => { if (live() && net.isHost && m && m.payload) hostAct(m.payload.from, m.payload); });
+  ch.on('broadcast', { event: 'tolobby' }, () => { if (live() && !net.isHost) backToLobbyLocal(); });
+  ch.on('broadcast', { event: 'kick' }, (m) => { if (live() && m && m.payload && m.payload.id === me.id) leaveToMenu('The host removed you from the room.'); });
+  ch.on('broadcast', { event: 'closed' }, () => { if (live() && !net.isHost) leaveToMenu('The host closed the room.'); });
+}
+
+function openChannel(code) {
+  const client = getClient();
+  if (!client) return Promise.reject(new Error('lib'));
+  const ch = client.channel('night-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: me.id } } });
+  net.channel = ch;
+  wireChannel(ch);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('timeout')); } }, 10000);
+    ch.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(ch); }
+        else if (net && net.channel === ch && net.tracked) { try { await ch.track(myPresence()); } catch (e) {} } // re-announce after reconnect
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        if (!settled) { settled = true; clearTimeout(timer); reject(new Error(status)); }
+      }
+    });
+  });
+}
+
+async function teardownNet() {
+  if (!net) return;
+  if (net.hostTimer) { clearTimeout(net.hostTimer); net.hostTimer = null; }
+  const ch = net.channel;
+  net.channel = null;
+  if (!ch) return;
+  try { await ch.untrack(); } catch (e) {}
+  try { const c = getClient(); if (c) await c.removeChannel(ch); } catch (e) {}
+}
+
+function newNet(code, isHost) { return { code, isHost, channel: null, roster: [], joined: false, tracked: false, ts: Date.now(), hostTimer: null }; }
+
+async function failConnect(e) {
+  console.warn('Online connection problem:', e);
+  await teardownNet();
+  net = null; host = null;
+  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  setStatus(e && e.message === 'lib'
+    ? "Online play couldn't load. Check the internet connection, or ask IT whether the school network allows supabase.co."
+    : "Couldn't connect. Check the internet connection — some school networks block live connections.");
+}
+
+function genCode() { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
+function readName() { const n = cleanName($('nameInput').value); me.name = n; saveName(n); return n; }
+
+async function createRoom() {
+  readName();
+  $('createBtn').disabled = true; $('joinBtn').disabled = true;
+  setStatus('Creating your room…');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = genCode();
+    net = newNet(code, true);
+    try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+    await sleep(900);
+    if (readRoster().some(p => p.host)) { await teardownNet(); net = null; continue; } // code in use: try another
+    try { await net.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+    net.tracked = true; net.joined = true;
+    host = { G: null, mode: 'x', bots: [], away: {}, missing: {}, botTimer: null, local: false, awayTimer: null, dayMin: 5, timers: [], cfg: { auto: true, pigs: 2, roles: [] } };
+    host.awayTimer = setInterval(hostCheckAway, 2000);
+    lobby = { mode: 'x', bots: [], inGame: false };
+    $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus('');
+    onPresenceSync();
+    enterLobby();
+    return;
+  }
+  await failConnect(new Error('codes'));
+}
+
+async function joinRoom(prefCode) {
+  readName();
+  const code = (prefCode || $('codeInput').value || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { setStatus('Type the 4-letter room code first.'); return; }
+  $('createBtn').disabled = true; $('joinBtn').disabled = true;
+  setStatus('Looking for room ' + code + '…');
+  net = newNet(code, false);
+  try { await openChannel(code); } catch (e) { await failConnect(e); return; }
+  try { await net.channel.track(myPresence()); } catch (e) { await failConnect(e); return; }
+  net.tracked = true;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 4000) { if (readRoster().some(p => p.host)) break; await sleep(250); }
+  const roster = readRoster();
+  const fail = async (msg) => { await teardownNet(); net = null; $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus(msg); };
+  if (!roster.some(p => p.host)) { await fail('No room found with the code ' + code + '. Check the code and try again.'); return; }
+  if (roster.findIndex(p => p.id === me.id) >= MAX_ROOM) { await fail('That room is full (' + MAX_ROOM + ' players).'); return; }
+  $('createBtn').disabled = false; $('joinBtn').disabled = false; setStatus('');
+  net.joined = true; net.roster = roster;
+  lobby = { mode: 'x', bots: [], inGame: false };
+  enterLobby();
+}
+
+async function leaveToMenu(msg, announce) {
+  if (host) { clearTimeout(host.botTimer); clearInterval(host.awayTimer); (host.timers || []).forEach(clearTimeout); }
+  if (net && announce && net.isHost && net.channel) { mpSend('closed', {}); await sleep(200); }
+  await teardownNet();
+  net = null; host = null; view = null;
+  ui = { picks: [], centers: [], modal: null, key: '', roleHidden: false, lastPhase: null, lastStep: -1, hideEnd: false };
+  $('fxLayer').innerHTML = '';
+  $('overlayRoot').innerHTML = '';
+  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  showScreen('menuScreen');
+  setStatus(msg || '');
+}
+
+function onPresenceSync() {
+  if (!net || !net.channel) return;
+  net.roster = readRoster();
+  if (!net.joined) return;
+  const hasHost = net.roster.some(p => p.host);
+  if (!hasHost && !net.hostTimer) {
+    net.hostTimer = setTimeout(() => { if (!net) return; net.hostTimer = null; if (!readRoster().some(p => p.host)) leaveToMenu('The host left the room.'); }, 5000);
+  } else if (hasHost && net.hostTimer) { clearTimeout(net.hostTimer); net.hostTimer = null; }
+  renderLobby();
+  if (net.isHost) broadcastLobby();
+}
+
+
+/* =========================================================
+   LOBBY
+   ========================================================= */
+function enterLobby() { $('lobbyNote').textContent = ''; showScreen('lobbyScreen'); renderLobby(); }
+function lobbySeats() {
+  const humans = (net ? net.roster : []).slice(0, MAX_ROOM).map(p => ({ id: p.id, name: p.name, bot: false, host: !!p.host }));
+  const bots = (lobby.bots || []).map(b => ({ id: b.id, name: b.name, bot: true, host: false }));
+  return humans.concat(bots);
+}
+function broadcastLobby() {
+  if (!net || !net.isHost || !host) return;
+  lobby = { mode: 'x', bots: host.bots, inGame: !!host.G, dayMin: host.dayMin || 5, cfg: host.cfg };
+  mpSend('lobby', lobby);
+}
+function roleCounts(roles) { const c = {}; roles.forEach(r => { c[r] = (c[r] || 0) + 1; }); return Object.keys(c).map(r => (c[r] > 1 ? c[r] + '× ' : '') + ROLE_NAME[r]).join(', '); }
+
+function cfgNow() { return (net && net.isHost && host) ? host.cfg : (lobby.cfg || { auto: true, pigs: 2, roles: [] }); }
+function cfgSetFor(n, cfg) { return cfg.auto ? { ok: true, set: ROLE_SETS[n].slice() } : buildSet(n, cfg); }
+function seedCfg(n) {
+  const set = ROLE_SETS[n] || ROLE_SETS[5], roles = [];
+  set.forEach(r => { if (r === 'clover' || r === 'loyal' || r === 'pig') return; roles.push(r); });
+  return { auto: false, pigs: set.filter(r => r === 'pig').length, roles: roles };
+}
+const PICK_GROUPS = [
+  ['Pigs', ['napoleon', 'pinkeye', 'minimus']],
+  ['Look and learn', ['benjamin', 'bluebell', 'pincher', 'oldmajor']],
+  ['Swap and shuffle', ['whymper', 'moses', 'cat', 'sheep', 'jones', 'jessie']],
+  ['Tricky', ['squealer', 'muriel', 'dogs', 'boxer', 'snowball', 'mollie']]
+];
+function pickName(r) { return r === 'boxer' ? 'Boxer & Clover' : ROLE_NAME[r]; }
+function renderRolePicker(n, isHost) {
+  const cfg = cfgNow(), box = $('rolePick');
+  if (n < 3) { box.innerHTML = ''; return; }
+  const res = cfgSetFor(n, cfg);
+  let h = '<div class="row" style="margin-bottom:8px"><button data-act="cfgAuto"' + (cfg.auto ? ' class="sel"' : '') + (isHost ? '' : ' disabled') + '>Classic mix</button><button data-act="cfgCustom"' + (!cfg.auto ? ' class="sel"' : '') + (isHost ? '' : ' disabled') + '>Choose the cards</button></div>';
+  if (cfg.auto) {
+    h += '<p class="tag" style="margin:4px 0">A balanced set for ' + n + ' players is chosen for you.</p>';
+  } else {
+    h += '<div class="pigStep"><span>Plain Pig cards</span><button class="small" data-act="pigs" data-d="-1"' + (isHost ? '' : ' disabled') + '>−</button><b>' + (cfg.pigs || 0) + '</b><button class="small" data-act="pigs" data-d="1"' + (isHost ? '' : ' disabled') + '>+</button></div>';
+    PICK_GROUPS.forEach(g => {
+      h += '<div class="tag" style="margin:8px 0 3px">' + g[0] + '</div><div class="chipWrap">';
+      g[1].forEach(r => {
+        const on = (cfg.roles || []).includes(r), t = ROLE_INFO[r].team;
+        h += '<button class="rchip ' + (t === 'Pigs' ? 'pigs' : (t === 'Mollie' ? 'mol' : 'loy')) + (on ? ' on' : '') + '" data-act="toggleRole" data-r="' + r + '"' + (isHost ? '' : ' disabled') + '>' + esc(pickName(r)) + '</button>';
+      });
+      h += '</div>';
+    });
+    if (ui.roleInfo) h += '<div class="roleHelp"><b>' + esc(pickName(ui.roleInfo)) + ':</b> ' + esc(ROLE_INFO[ui.roleInfo].night) + ' ' + esc(ROLE_INFO[ui.roleInfo].goal) + '</div>';
+  }
+  if (!res.ok) h += '<p class="errNote">' + esc(res.error) + '</p>';
+  else {
+    const pigsIn = res.set.filter(r => teamOf(r) === 'pigs').length;
+    h += '<p class="tag" style="margin:8px 0 0">' + n + ' players + 3 middle cards = ' + (n + 3) + ' cards: ' + esc(roleCounts(res.set)) + '.' + (res.set.includes('napoleon') ? ' (Napoleon also brings one spare pig card.)' : '') + '</p>';
+    if (!pigsIn) h += '<p class="tag" style="margin:4px 0 0;color:#8a5a00">No pigs in this mix. The loyal animals win only if nobody is banished — a sneaky game!</p>';
+  }
+  box.innerHTML = h;
+}
+function renderLobby() {
+  if (!net) return;
+  $('lobbyCode').textContent = net.code;
+  const isHost = net.isHost;
+  const seats = lobbySeats();
+  let html = '';
+  seats.forEach(s => {
+    html += '<div class="seat"><span class="nm">' + esc(s.name) + '</span>' +
+      '<span class="tag">' + (s.host ? 'host' : '') + (s.bot ? 'computer' : '') + (s.id === me.id ? ' you' : '') + '</span>' +
+      ((isHost && s.id !== me.id) ? '<button class="small" data-act="removeSeat" data-id="' + s.id + '" data-bot="' + (s.bot ? 1 : 0) + '">Remove</button>' : '') + '</div>';
+  });
+  $('seatList').innerHTML = html + '<p class="tag" style="margin:10px 2px 0">' + seats.length + ' of 10 seats used (3 needed)</p>';
+  $('hostControls').classList.toggle('hidden', !isHost);
+  $('addBotBtn').disabled = seats.length >= 10;
+  const dm = isHost && host ? (host.dayMin || 5) : (lobby.dayMin || 5);
+  document.querySelectorAll('#dayBtns button').forEach(b => { b.classList.toggle('sel', parseInt(b.getAttribute('data-m'), 10) === dm); b.disabled = !isHost; });
+  renderRolePicker(seats.length, isHost);
+  const cfgRes = seats.length >= 3 ? cfgSetFor(seats.length, cfgNow()) : { ok: false };
+  $('roleNote').textContent = seats.length >= 3 ? '' : 'You need at least 3 players. Computer animals can fill the empty seats.';
+  const _unused = seats.length >= 3 ? 'Cards in play (' + (seats.length + 3) + ', including 3 in the middle): ' + roleCounts(ROLE_SETS[seats.length] || []) + '.' : 'You need at least 3 players. Computer animals can fill the empty seats.';
+  $('startBtn').classList.toggle('hidden', !isHost);
+  $('waitHost').classList.toggle('hidden', isHost);
+  if (isHost) {
+    $('startBtn').disabled = seats.length < 3 || seats.length > 10 || !cfgRes.ok;
+    $('startBtn').textContent = seats.length < 3 ? 'Need ' + (3 - seats.length) + ' more (players or computer animals)' : 'Start the game';
+  }
+  if (!isHost && lobby.inGame) $('lobbyNote').textContent = 'A game is underway — you will join the next one.';
+  else if (!lobby.inGame && $('lobbyNote').textContent.indexOf('underway') >= 0) $('lobbyNote').textContent = '';
+}
+
+/* =========================================================
+   HOST: runs the game and the clock
+   ========================================================= */
+function isBotSeat(id) { const p = byId(host.G, id); return !!(p && (p.bot || host.away[id])); }
+function hostTimer(fn, ms) { host.timers.push(setTimeout(fn, ms)); }
+function hostClear() { (host.timers || []).forEach(clearTimeout); host.timers = []; }
+function hostLive(G, phase) { return host && host.G === G && G.phase === phase; }
+
+function hostStartGame(seats) {
+  const used = {};
+  const players = seats.map(s => { let n = s.name, k = 2; while (used[n]) { n = s.name + k; k++; } used[n] = 1; return { id: s.id, name: n, bot: s.bot }; });
+  host.away = {}; host.missing = {}; host.timers = []; host.phaseSeen = null;
+  const cs = cfgSetFor(players.length, host.cfg || { auto: true });
+  if (!cs.ok) return;
+  host.G = newGame(players, Math.random, { dayMs: (host.dayMin || 5) * 60000, roleSet: cs.set });
+  if (net) broadcastLobby();
+  hostPump();
+}
+
+function sendViews() {
+  const G = host.G; if (!G) return;
+  const now = Date.now();
+  G.players.forEach(p => {
+    if (p.bot || host.away[p.id]) return;
+    const v = viewFor(G, p.id, now);
+    if (p.id === me.id) applyView(v); else mpSend('view', { to: p.id, view: v });
+  });
+}
+
+function hostBeginStep() {
+  const G = host.G, st = curStep(G); if (!st) return;
+  G.deadline = Date.now() + st.ms;
+  const idx = G.stepIdx;
+  const alive = () => host && host.G === G && G.phase === 'night' && G.stepIdx === idx;
+  hostTimer(() => { if (!alive()) return; advanceStep(G); if (G.phase === 'night') hostBeginStep(); hostPump(); }, st.ms);
+  stepActors(G).filter(id => isBotSeat(id) && !G.acted[id]).forEach(id => hostTimer(() => {
+    if (!alive()) return;
+    const a = botAction(G, id); if (a) applyAction(G, id, a);
+    sendViews();
+  }, 800 + Math.random() * Math.max(500, st.ms - 3500)));
+}
+
+function hostEnterPhase() {
+  const G = host.G;
+  host.phaseSeen = G.phase;
+  hostClear();
+  if (G.phase === 'night') hostBeginStep();
+  else if (G.phase === 'day') {
+    G.deadline = Date.now() + G.dayMs;
+    hostTimer(() => { if (hostLive(G, 'day')) { startVote(G); hostPump(); } }, G.dayMs);
+    G.players.filter(p => isBotSeat(p.id)).forEach(p => hostTimer(() => { if (hostLive(G, 'day')) { setReady(G, p.id, true); hostPump(); } }, 3000 + Math.random() * Math.min(25000, G.dayMs * 0.5)));
+  } else if (G.phase === 'vote') {
+    G.deadline = Date.now() + 90000;
+    hostTimer(() => { if (hostLive(G, 'vote')) { forceResolve(G); hostPump(); } }, 90000);
+    G.players.filter(p => isBotSeat(p.id)).forEach(p => hostTimer(() => { if (hostLive(G, 'vote')) { const a = botAction(G, p.id); if (a) applyAction(G, p.id, a); hostPump(); } }, 2500 + Math.random() * 12000));
+  } else G.deadline = 0;
+}
+
+function hostPump() {
+  if (!host || !host.G) return;
+  if (host.G.phase !== host.phaseSeen) hostEnterPhase();
+  sendViews();
+}
+
+function hostAct(from, a) {
+  if (!host || !host.G) return;
+  if (a.kind === 'tolobby') { if (from === me.id) hostToLobby(); return; }
+  const G = host.G;
+  applyAction(G, from, a);
+  if (a.kind === 'ready' && G.phase === 'day' && G.players.filter(p => !isBotSeat(p.id)).every(p => p.ready)) {
+    G.players.forEach(p => { if (G.phase === 'day') setReady(G, p.id, true); });
+  }
+  hostPump();
+}
+
+function hostToLobby() {
+  if (!host) return;
+  hostClear();
+  host.G = null; host.away = {}; host.missing = {}; host.phaseSeen = null;
+  if (host.local) { leaveToMenu(''); return; }
+  mpSend('tolobby', {});
+  backToLobbyLocal();
+  broadcastLobby();
+}
+
+function hostCheckAway() {
+  if (!host || !host.G || !net || !net.isHost) return;
+  const now = Date.now(), G = host.G;
+  const present = {};
+  net.roster.forEach(p => { present[p.id] = true; });
+  let changed = false;
+  G.players.forEach(p => {
+    if (p.bot || p.id === me.id) return;
+    if (present[p.id]) { host.missing[p.id] = 0; if (host.away[p.id]) { host.away[p.id] = false; changed = true; } }
+    else {
+      if (!host.missing[p.id]) host.missing[p.id] = now;
+      if (!host.away[p.id] && now - host.missing[p.id] > 7000) {
+        host.away[p.id] = true; changed = true;
+        if (G.phase === 'day') setReady(G, p.id, true);
+        else if (G.phase === 'vote') { const a = botAction(G, p.id); if (a) applyAction(G, p.id, a); }
+      }
+    }
+  });
+  if (changed) hostPump();
+}
+
+/* =========================================================
+   CLIENT: receiving views and sending choices
+   ========================================================= */
+function backToLobbyLocal() {
+  view = null; ui.picks = []; ui.centers = []; ui.key = ''; ui.modal = null; ui.roleHidden = false; ui.lastPhase = null; ui.lastStep = -1; ui.hideEnd = false;
+  $('fxLayer').innerHTML = '';
+  $('overlayRoot').innerHTML = '';
+  enterLobby();
+}
+
+function applyView(v) {
+  const first = !view;
+  view = v; rcvAt = Date.now();
+  const key = v.phase + ':' + v.stepIdx + ':' + (v.myStep || '') + ':' + (v.myVote ? 1 : 0) + ':' + (v.notes || []).length;
+  if (key !== ui.key) { ui.picks = []; ui.centers = []; ui.key = key; }
+  if (v.msLeft > (ui.total || 0) || v.phase !== ui.lastPhase || v.stepIdx !== ui.lastStep) ui.total = v.msLeft || 1;
+  if (first) { ui.modal = 'role'; ui.roleHidden = false; ui.lastPhase = null; ui.lastStep = -1; ui.hideEnd = false; }
+  showScreen('tableScreen');
+  handleSounds(v);
+  renderTable();
+}
+
+function handleSounds(v) {
+  if (v.phase !== ui.lastPhase) {
+    if (v.phase === 'night') SFX.owl();
+    else if (v.phase === 'day') SFX.rooster();
+    else if (v.phase === 'vote') SFX.gong();
+    else if (v.phase === 'end') {
+      const r = v.reveal && v.reveal.result;
+      if (r && r.pigs) SFX.pigWin(); else if (r && r.village) SFX.gameWin(); else SFX.out();
+    }
+  } else if (v.phase === 'night' && v.stepIdx !== ui.lastStep) SFX.tick();
+  if (v.phase === 'night' && v.myStep && (ui.lastStep !== v.stepIdx || ui.lastPhase !== 'night')) setTimeout(() => SFX.chime(), 250);
+  ui.lastPhase = v.phase; ui.lastStep = v.stepIdx;
+}
+
+function sendAct(a) {
+  a.from = me.id;
+  if (host) hostAct(me.id, a);
+  else mpSend('act', a);
+}
+function pName(v, id) { const p = v.players.find(q => q.id === id); return p ? p.name : '?'; }
+function pById(v, id) { return v.players.find(q => q.id === id); }
+
+/* =========================================================
+   TABLE RENDERING
+   ========================================================= */
+function roleCardHTML(role, size) {
+  const i = ROLE_INFO[role];
+  return '<div class="card role ' + (size || '') + '"><div class="portrait">' + ROLE_ART[role] + '</div><div class="names">' + ROLE_NAME[role] + '</div><div class="title">' + i.team + ' side</div><div class="text">' + esc(i.night) + '</div></div>';
+}
+function chipHTML(role) { const t = ROLE_INFO[role].team; return '<span class="roleChip ' + (t === 'Pigs' ? 'pigs' : t) + '">' + ROLE_NAME[role] + '</span>'; }
+function fmtTime(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+function selectableSeats(v) {
+  if (v.phase === 'night' && ['benjamin', 'whymper', 'moses', 'doppel', 'sentinel', 'napoleon', 'pinkeye', 'pincher', 'oldmajor'].includes(v.myStep)) return v.players.filter(p => p.id !== me.id).map(p => p.id);
+  if (v.phase === 'night' && v.myStep === 'cat' && v.myState && v.myState.catSeen) return v.players.map(p => p.id);
+  if (v.phase === 'vote' && !v.myVote) return v.players.filter(p => p.id !== me.id).map(p => p.id);
+  return [];
+}
+function selectableCenter(v) { return v.phase === 'night' && (v.myStep === 'pig' || v.myStep === 'benjamin' || v.myStep === 'jones' || v.myStep === 'bluebell' || (v.myStep === 'cat' && !(v.myState && v.myState.catSeen))); }
+
+function stageHTML(v) {
+  const timer = '<div class="timerBar"><i id="timerFill"></i></div>';
+  const strip = '<div class="tag" style="margin-top:8px;color:#e9dcae;opacity:.95">Cards in play: ' + esc(roleCounts(v.roleSet)) + (v.hasExtra ? ' (+ a spare Pig card)' : '') + '</div>';
+  if (v.phase === 'night') return '<h3>🌙 Night</h3><p class="sub">The farm is asleep. Keep your screen to yourself and stay quiet.</p>' + timer + strip;
+  if (v.phase === 'day') return '<h3>☀️ Morning</h3><p class="sub">Talk it through! Who is a pig? Who is lying?</p><div class="timerNum" id="timerNum"></div>' + timer + strip;
+  if (v.phase === 'vote') return '<h3>🗳 Vote</h3><p class="sub">Choose the animal you want banished. Most votes goes.</p><div class="timerNum" id="timerNum"></div>' + timer;
+  return '<h3>Dawn has broken…</h3><p class="sub">The votes are in.</p>';
+}
+
+function seatsHTML(v) {
+  const pick = selectableSeats(v);
+  return v.players.map(p => {
+    let tags = '';
+    if (p.id === me.id) tags += '<span class="tg">you</span>';
+    const rv = (v.revealed || []).find(x => x.id === p.id);
+    if (rv) tags += '<span class="tg done">Face up: ' + esc(ROLE_NAME[rv.role]) + '</span>';
+    if (v.shield === p.id) tags += '<span class="tg wait">🛡 Shielded</span>';
+    if (v.phase === 'day') tags += p.ready ? '<span class="tg done">Ready to vote</span>' : '<span class="tg wait">Talking</span>';
+    if (v.phase === 'vote') tags += p.voted ? '<span class="tg done">Voted</span>' : '<span class="tg wait">Thinking</span>';
+    const ok = pick.includes(p.id);
+    const sel = ui.picks.includes(p.id);
+    return '<div class="pseat' + (p.id === me.id ? ' me' : '') + (ok ? ' pick' : '') + (sel ? ' sel' : '') + '"' + (ok ? ' data-act="pick" data-id="' + p.id + '"' : '') + '>' +
+      '<div class="av">' + avatarSVG(p.avatar) + '</div><div style="min-width:0"><div class="nm">' + esc(p.name) + '</div><div class="tags">' + tags + '</div></div></div>';
+  }).join('');
+}
+
+function centerHTML(v) {
+  if (v.phase === 'end') return '';
+  const can = selectableCenter(v);
+  let h = '';
+  for (let i = 0; i < 3; i++) {
+    h += '<div class="cmid' + (can ? ' pick' : '') + (ui.centers.includes(i) ? ' sel' : '') + '"' + (can ? ' data-act="pickCenter" data-i="' + i + '"' : '') + '><div class="card back">' + '<div class="portrait"></div><div class="names">.</div><div class="title">.</div><div class="text">.</div></div><div class="lab">Middle ' + (i + 1) + '</div></div>';
+  }
+  return h;
+}
+
+function roleSideHTML(v) {
+  const notes = (v.notes || []).map(n => '<li>' + esc(n.text) + '</li>').join('');
+  if (ui.roleHidden) return '<div class="tag" style="margin-bottom:8px">Your role is hidden</div><button data-act="showRole">Show my role</button>' + (notes ? '<ul class="noteList">' + notes + '</ul>' : '');
+  return '<div class="tag">You started as</div>' + roleCardHTML(v.myOrig) + '<p style="font-size:.85rem;margin:6px 0"><b>Goal:</b> ' + esc(ROLE_INFO[v.myOrig].goal) + '</p>' +
+    (notes ? '<div class="tag" style="margin-top:8px">What you learned</div><ul class="noteList">' + notes + '</ul>' : '') + '<button class="small" data-act="hideRole" style="margin-top:6px">Hide my role</button>';
+}
+
+function nightActionHTML(v) {
+  const s = v.myStep;
+  const cs = v.myState || {};
+  const need = {
+    pig: 'You are the only pig. Click a middle card to peek at it.',
+    benjamin: 'Click one animal to look at their card, or click two middle cards.',
+    whymper: 'Click the animal you want to swap cards with.',
+    moses: 'Click two other animals to swap their cards.',
+    jones: 'Click a middle card to swap with. You will not see it.',
+    doppel: 'Click an animal to copy their role. You become that role, and act as it later tonight.',
+    sentinel: 'Click an animal to put a shield on. Their card cannot be looked at or moved tonight.',
+    napoleon: 'Click an animal to turn into a pig.',
+    pinkeye: 'Click an animal to look at their card.',
+    bluebell: 'Click a middle card to peek at it.',
+    pincher: cs.piViews ? 'Look at one more animal if you like, or tap Done.' : 'Click an animal to look at their card. You may look at a second one afterwards.',
+    oldmajor: 'Click an animal to look at their card.',
+    cat: cs.catSeen ? 'Click any animal (even yourself) to swap with the middle card you saw, or tap Don’t swap.' : 'Click a middle card to look at.',
+    sheep: 'Choose which way everyone else’s card moves.'
+  }[s];
+  let ready = false;
+  if (s === 'pig' || s === 'jones' || s === 'bluebell') ready = ui.centers.length === 1;
+  else if (s === 'benjamin') ready = ui.picks.length === 1 || ui.centers.length === 2;
+  else if (s === 'moses') ready = ui.picks.length === 2;
+  else if (s === 'cat') ready = cs.catSeen ? ui.picks.length === 1 : ui.centers.length === 1;
+  else ready = ui.picks.length === 1;
+  let sel = '';
+  if (ui.picks.length) sel += ' Picked: <b>' + esc(ui.picks.map(id => pName(v, id)).join(' & ')) + '</b>.';
+  if (ui.centers.length) sel += ' Picked middle ' + ui.centers.map(i => i + 1).join(' & ') + '.';
+  return '<div class="msgBig">Your turn: ' + esc(ROLE_NAME[v.myOrig]) + '</div><div class="msgBig" style="font-size:1.05rem">' + need + sel + '</div>' +
+    (s === 'sheep' ? '<div class="row" style="justify-content:center"><button class="primary" data-act="sheep" data-dir="left">⬅ Left</button><button class="primary" data-act="sheep" data-dir="right">Right ➡</button><button class="ghost" data-act="skipNight">Skip</button></div>' :
+    '<div class="row" style="justify-content:center"><button class="primary" data-act="confirmNight"' + (ready ? '' : ' disabled') + '>' + (s === 'cat' && !cs.catSeen ? 'Look' : 'Do it') + '</button><button class="ghost" data-act="skipNight">' + ((s === 'pincher' && cs.piViews) ? 'Done' : (s === 'cat' && cs.catSeen ? 'Don’t swap' : 'Skip')) + '</button></div>');
+}
+
+function actionHTML(v) {
+  if (v.phase === 'night') {
+    if (v.myStep) return nightActionHTML(v);
+    return '<div class="msgBig" style="color:var(--muted)">You are ' + (['pig', 'squealer', 'boxer', 'clover', 'muriel'].includes(v.myOrig) ? 'awake only for a moment — read what you learned.' : 'asleep, or waiting for your turn.') + '</div><div class="msgBig" style="font-size:1rem;color:var(--muted)">Stay quiet. Every animal sees a screen like this, so nobody can tell who is moving.</div>';
+  }
+  if (v.phase === 'day') {
+    const me2 = pById(v, me.id), n = v.players.filter(p => p.ready).length;
+    return '<div class="msgBig">Discuss out loud or in the call. Accuse, defend, bluff!</div><div class="row" style="justify-content:center"><button class="' + (me2.ready ? '' : 'primary') + '" data-act="toggleReady">' + (me2.ready ? 'Wait, not ready yet' : 'I’m ready to vote') + '</button></div><p style="text-align:center;color:var(--muted)">' + n + ' of ' + v.players.length + ' ready. When everyone is ready, or time runs out, voting begins.</p>';
+  }
+  if (v.phase === 'vote') {
+    if (v.myVote) return '<div class="msgBig">You voted for <b>' + esc(pName(v, v.myVote)) + '</b>.</div><div class="msgBig" style="font-size:1rem;color:var(--muted)">Waiting for the others…</div>';
+    return '<div class="msgBig">Click the animal you want to banish.</div>' + (ui.picks.length ? '<div class="row" style="justify-content:center"><button class="primary" data-act="confirmVote">Banish ' + esc(pName(v, ui.picks[0])) + '</button></div>' : '');
+  }
+  return '<div class="msgBig">The game is over.</div><div class="row" style="justify-content:center"><button class="primary" data-act="hideEndOff">Show results</button></div>';
+}
+
+function renderTable() {
+  const v = view; if (!v) return;
+  $('phaseBadge').textContent = { night: 'Night', day: 'Morning', vote: 'Voting', end: 'Dawn' }[v.phase] + (v.phase === 'night' ? ' · step ' + (v.stepIdx + 1) + '/' + v.stepTotal : '');
+  const st = $('stage'); st.className = 'stage panel ' + (v.phase === 'night' ? 'night' : (v.phase === 'end' ? '' : 'day'));
+  st.innerHTML = stageHTML(v);
+  $('seats').innerHTML = seatsHTML(v);
+  $('centerRow').innerHTML = centerHTML(v);
+  $('actionPanel').innerHTML = actionHTML(v);
+  $('rolePanel').innerHTML = roleSideHTML(v);
+  $('logBox').classList.add('hidden');
+  updateTimer();
+  renderOverlay();
+}
+function updateTimer() {
+  const v = view; if (!v) return;
+  const left = Math.max(0, (v.msLeft || 0) - (Date.now() - rcvAt));
+  const f = $('timerFill'); if (f) f.style.width = Math.min(100, (left / Math.max(1, ui.total || 1)) * 100) + '%';
+  const n = $('timerNum'); if (n) n.textContent = v.msLeft ? fmtTime(left) : '';
+}
+setInterval(updateTimer, 250);
+
+function renderOverlay() {
+  const root = $('overlayRoot'), v = view;
+  if (ui.modal === 'rules') { root.innerHTML = rulesHTML(); return; }
+  if (ui.modal === 'role' && v && v.myOrig) { root.innerHTML = roleModalHTML(v); return; }
+  if (v && v.phase === 'end' && !ui.hideEnd) { root.innerHTML = endHTML(v); return; }
+  root.innerHTML = '';
+}
+function roleModalHTML(v) {
+  return '<div class="overlay"><div class="modal" style="text-align:center;max-width:460px"><span class="pill">Secret — do not show anyone!</span><h2 style="margin:12px 0 4px">You are ' + (v.myOrig === 'loyal' ? 'a Loyal Animal' : esc(ROLE_NAME[v.myOrig])) + '</h2>' + roleCardHTML(v.myOrig) +
+    '<p><b>Goal:</b> ' + esc(ROLE_INFO[v.myOrig].goal) + '</p><p style="color:var(--muted);font-size:.9rem">Remember: during the night your card might be swapped, so you may end up on a different side!</p><button class="primary" data-act="closeModal">Got it — hide this</button></div></div>';
+}
+function endHTML(v) {
+  const R = v.reveal, r = R.result;
+  const winNames = r.winners.map(id => pName(v, id));
+  let h = '<div class="overlay"><div class="modal" style="text-align:center"><span class="pill">Dawn breaks</span><h2 style="font-size:1.8rem;margin:10px 0">' + esc(r.text) + '</h2>';
+  h += '<p style="color:var(--muted);margin:0 0 6px">' + (winNames.length ? 'Winners: <b>' + esc(winNames.join(', ')) + '</b>' : 'No winners this time.') + '</p>';
+  h += '<div class="revGrid">';
+  v.players.forEach(p => {
+    const x = R.players.find(q => q.id === p.id);
+    const dead = r.dead.includes(p.id), win = r.winners.includes(p.id);
+    h += '<div class="revRow' + (win ? ' win' : '') + (dead ? ' dead' : '') + '"><div class="av">' + avatarSVG(p.avatar) + '</div><div><div class="nm" style="font-family:var(--serif);font-weight:700">' + esc(p.name) + (p.id === me.id ? ' (you)' : '') + '</div>' +
+      '<div style="margin:3px 0">' + chipHTML(x.orig) + (x.orig !== x.cur ? ' → ' + chipHTML(x.cur) : '') + (x.eff !== x.cur ? ' → ' + chipHTML(x.eff) + ' <span class="tag">(turned)</span>' : '') + '</div>' +
+      '<div class="tag">' + r.counts[p.id] + ' vote' + (r.counts[p.id] === 1 ? '' : 's') + ' · voted ' + esc(pName(v, x.vote)) + '</div>' + (dead ? '<span class="tg no">Banished</span>' : '') + (win ? ' <span class="tg done">Winner</span>' : '') + '</div></div>';
+  });
+  h += '</div><div class="tag">Middle cards</div><div style="margin:6px 0 10px">' + R.center.map((c, i) => 'Middle ' + (i + 1) + ': ' + (R.centerOrig[i] !== c ? chipHTML(R.centerOrig[i]) + ' → ' : '') + chipHTML(c)).join(' &nbsp; ') + '</div>';
+  if (R.extraOrig) h += '<div class="tag">Spare pig card</div><div style="margin:6px 0 10px">' + (R.extra !== R.extraOrig ? chipHTML(R.extraOrig) + ' → ' : '') + chipHTML(R.extra) + '</div>';
+  if (R.events.length) h += '<div class="tag">What happened in the night</div><div class="evList">' + R.events.map(e => esc(e)).join('<br>') + '</div>';
+  h += '<div class="row" style="justify-content:center">';
+  h += host ? '<button class="primary" data-act="tolobby">' + (host.local ? 'Back to the menu' : 'Back to the waiting room') + '</button>' : '<span style="color:var(--muted)">Waiting for the host…</span>';
+  return h + '<button class="ghost" data-act="hideEnd">View the table</button></div></div></div>';
+}
+function rulesHTML() {
+  return '<div class="overlay"><div class="modal rules"><div class="row" style="justify-content:space-between"><h2>How to play</h2><button class="small" data-act="closeModal">Close</button></div>' +
+    '<p><b>The story.</b> One night on the farm. Everyone is secretly dealt a role card, and three more are left face down in the middle. Some roles are loyal animals. Some are <b>pigs</b>.</p>' +
+    '<p><b>Night.</b> Roles take turns to wake up, always in the same order, and every screen counts down together, so nobody can tell who is moving. Some roles look at cards. Some swap them. Your card at the end of the night is the one that counts, and you may not know if it changed!</p>' +
+    '<p><b>Morning.</b> Everyone talks. You can say anything you like: truth, bluffs, guesses. Never show your screen.</p>' +
+    '<p><b>Vote.</b> Everyone points at one other animal at the same time. The animal with the most votes is banished (ties banish everyone tied). If every animal gets exactly one vote, nobody is banished.</p>' +
+    '<h3 style="margin-top:14px">Who wins</h3><ul><li><b>Loyal animals</b> win if at least one pig is banished. If there are no pigs among the players, they win only if nobody is banished.</li><li><b>Pigs</b> win if no pig is banished.</li><li><b>Mollie</b> wins only if she is banished.</li><li><b>Snowball</b> is loyal, but if any pig votes for him he switches to the pigs’ side. <b>Pincher</b> switches too if she sees a pig or Mollie.</li></ul><p>The host can use the classic mix or choose exactly which cards are in play. Whatever is not chosen is filled with Loyal Animals.</p>' +
+    '<h3 style="margin-top:14px">The roles</h3><div class="refList">' + Object.keys(ROLE_INFO).map(r => '<div>' + roleCardHTML(r, 'sm') + '<div class="cnt">' + esc(ROLE_INFO[r].goal) + '</div></div>').join('') + '</div></div></div>';
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.getAttribute('data-act');
+  const v = view;
+  if (act === 'pick') {
+    const id = el.getAttribute('data-id');
+    if (v.phase === 'night' && v.myStep === 'moses') { const i = ui.picks.indexOf(id); if (i >= 0) ui.picks.splice(i, 1); else if (ui.picks.length < 2) ui.picks.push(id); }
+    else { ui.picks = [id]; ui.centers = []; }
+    renderTable();
+  } else if (act === 'pickCenter') {
+    const i = parseInt(el.getAttribute('data-i'), 10);
+    if (v.myStep === 'benjamin') { ui.picks = []; const k = ui.centers.indexOf(i); if (k >= 0) ui.centers.splice(k, 1); else { if (ui.centers.length >= 2) ui.centers.shift(); ui.centers.push(i); } }
+    else ui.centers = [i];
+    renderTable();
+  } else if (act === 'confirmNight') {
+    const s = v.myStep; let a = { kind: 'night' };
+    if (s === 'pig' || s === 'jones' || s === 'bluebell') a.center = ui.centers[0];
+    else if (s === 'doppel' || s === 'sentinel' || s === 'pinkeye' || s === 'pincher' || s === 'oldmajor') a.player = ui.picks[0];
+    else if (s === 'napoleon') a.target = ui.picks[0];
+    else if (s === 'cat') { if (v.myState && v.myState.catSeen) a.swap = ui.picks[0]; else a.center = ui.centers[0]; }
+    else if (s === 'benjamin') { if (ui.picks.length === 1) a.player = ui.picks[0]; else a.centers = ui.centers.slice(); }
+    else if (s === 'whymper') a.target = ui.picks[0];
+    else if (s === 'moses') { a.a = ui.picks[0]; a.b = ui.picks[1]; }
+    ui.picks = []; ui.centers = [];
+    sendAct(a);
+  } else if (act === 'sheep') { ui.picks = []; ui.centers = []; sendAct({ kind: 'night', dir: el.getAttribute('data-dir') });
+  } else if (act === 'cfgAuto') { if (!host) return; host.cfg = { auto: true, pigs: 2, roles: [] }; broadcastLobby(); renderLobby();
+  } else if (act === 'cfgCustom') { if (!host) return; host.cfg = seedCfg(lobbySeats().length); broadcastLobby(); renderLobby();
+  } else if (act === 'pigs') { if (!host) return; host.cfg.pigs = Math.max(0, Math.min(3, (host.cfg.pigs || 0) + parseInt(el.getAttribute('data-d'), 10))); broadcastLobby(); renderLobby();
+  } else if (act === 'toggleRole') { if (!host) return; const r = el.getAttribute('data-r'), L = host.cfg.roles, k = L.indexOf(r); if (k >= 0) L.splice(k, 1); else L.push(r); ui.roleInfo = r; broadcastLobby(); renderLobby();
+  } else if (act === 'skipNight') { sendAct({ kind: 'night', skip: true }); }
+  else if (act === 'toggleReady') { const p = pById(v, me.id); sendAct({ kind: 'ready', ready: !p.ready }); }
+  else if (act === 'confirmVote') { const t = ui.picks[0]; ui.picks = []; if (t) sendAct({ kind: 'vote', target: t }); }
+  else if (act === 'hideRole') { ui.roleHidden = true; renderTable(); }
+  else if (act === 'showRole') { ui.roleHidden = false; renderTable(); }
+  else if (act === 'tolobby') sendAct({ kind: 'tolobby' });
+  else if (act === 'hideEnd') { ui.hideEnd = true; renderOverlay(); }
+  else if (act === 'hideEndOff') { ui.hideEnd = false; renderOverlay(); }
+  else if (act === 'closeModal') { ui.modal = null; renderOverlay(); if (view) renderTable(); }
+  else if (act === 'dayMin') { if (!host) return; host.dayMin = parseInt(el.getAttribute('data-m'), 10); broadcastLobby(); renderLobby(); }
+  else if (act === 'removeSeat') {
+    if (!host || !net) return;
+    const id = el.getAttribute('data-id');
+    if (el.getAttribute('data-bot') === '1') { host.bots = host.bots.filter(b => b.id !== id); broadcastLobby(); renderLobby(); }
+    else { mpSend('kick', { id: id }); }
+  }
+});
+
+function openRules() { ui.modal = 'rules'; renderOverlay(); }
+$('createBtn').addEventListener('click', createRoom);
+$('joinBtn').addEventListener('click', () => joinRoom());
+$('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
+$('rulesBtn').addEventListener('click', openRules);
+$('lobbyRulesBtn').addEventListener('click', openRules);
+$('tableRulesBtn').addEventListener('click', openRules);
+$('leaveBtn').addEventListener('click', () => leaveToMenu('', true));
+$('tableLeaveBtn').addEventListener('click', () => leaveToMenu('', true));
+$('copyLinkBtn').addEventListener('click', () => {
+  const url = location.origin + location.pathname + '?room=' + (net ? net.code : '');
+  try { navigator.clipboard.writeText(url); $('lobbyNote').textContent = 'Invite link copied.'; } catch (e) { $('lobbyNote').textContent = url; }
+});
+$('addBotBtn').addEventListener('click', () => {
+  if (!host) return;
+  const used = {}; lobbySeats().forEach(s => { used[s.name] = 1; });
+  const name = BOT_NAMES.find(n => !used[n]) || ('Animal' + (host.bots.length + 1));
+  host.bots.push({ id: 'bot_' + rid(), name: name });
+  broadcastLobby(); renderLobby();
+});
+$('startBtn').addEventListener('click', () => {
+  if (!host || !net) return;
+  const seats = lobbySeats();
+  if (seats.length < 3 || seats.length > 10) return;
+  hostStartGame(seats);
+});
+$('practiceBtn').addEventListener('click', () => {
+  readName();
+  net = null;
+  host = { G: null, mode: 'x', bots: [], away: {}, missing: {}, botTimer: null, local: true, awayTimer: null, dayMin: 3, timers: [], cfg: { auto: true, pigs: 2, roles: [] } };
+  const seats = [{ id: me.id, name: me.name, bot: false }];
+  for (let i = 0; i < 4; i++) seats.push({ id: 'bot_' + i, name: BOT_NAMES[i], bot: true });
+  hostStartGame(seats);
+});
+function updateMuteBtn() { const b = $('muteBtn'); b.textContent = SFX.isMuted() ? '🔇' : '🔊'; b.title = SFX.isMuted() ? 'Sound is off' : 'Sound is on'; }
+$('muteBtn').addEventListener('click', () => { SFX.setMuted(!SFX.isMuted()); updateMuteBtn(); if (!SFX.isMuted()) SFX.chime(); });
+updateMuteBtn();
+
+/* ---------- start-up ---------- */
+$('nameInput').value = loadName();
+$('heroCards').innerHTML = ['pig', 'benjamin', 'moses'].map((r, i) => roleCardHTML(r, 'sm').replace('class="card role sm"', 'class="card role sm" style="--rot:' + ((i - 1) * 6) + 'deg"')).join('');
+(function prefillRoom() {
+  try { const r = new URLSearchParams(location.search).get('room'); if (r) $('codeInput').value = r.toUpperCase().slice(0, 4); } catch (e) {}
+})();
+
+</script>
+</body>
+</html>
